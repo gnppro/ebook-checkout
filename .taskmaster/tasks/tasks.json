@@ -556,7 +556,7 @@
         "dependencies": [
           "1"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -564,9 +564,10 @@
             "description": "Implement the EbooksService with async getEbook(slugOrId) method that supports lookup by both UUID and slug, validates isActive status, and returns complete Ebook entity with variables array",
             "dependencies": [],
             "details": "Create src/ebooks/ebooks.service.ts with EbooksService class. Inject EbookRepository and implement async getEbook(slugOrId: string): Promise<Ebook>. Use repository.findOne() with OR query: check if slugOrId is valid UUID format, if yes search by id, otherwise search by slug. Add where condition isActive = true. Throw NotFoundException with message 'Ebook not found' if no match. Return full Ebook entity including variables array relation.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test with mocked EbookRepository. Test case 1: UUID lookup returns ebook. Test case 2: slug lookup returns ebook. Test case 3: isActive=false throws NotFoundException. Test case 4: invalid/unknown slug throws NotFoundException. Mock repository.findOne() responses accordingly.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:53:20.076Z"
           },
           {
             "id": 2,
@@ -574,9 +575,10 @@
             "description": "Create zod-schema-builder.ts utility that dynamically generates Zod validation schemas from EbookVariable[] array, handling all field configurations (required, min/max length, patterns, optional fields)",
             "dependencies": [],
             "details": "Create src/common/utils/zod-schema-builder.ts. Export EbookVariable type definition with fields: key, label, placeholder, type ('text'|'name'|'city'|'date'), required, minLength?, maxLength?, pattern?. Implement buildZodSchema(variables: EbookVariable[]): z.ZodObject<any> function. Initialize shape object, loop through variables building z.string() field for each. Chain validators: if required add min(1, '{label} is required'); if minLength add min(); if maxLength add max(); if pattern add regex() with error message. Set field to optional() if not required. Return z.object(shape). Ensure function handles edge cases: empty array, all optional, all required.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test buildZodSchema() with various variable configurations. Test case 1: required field with minLength/maxLength/pattern validates correctly. Test case 2: optional fields pass undefined. Test case 3: pattern validation catches invalid format. Test case 4: empty variables array returns empty schema. Test case 5: error messages include variable labels. Test generated schema with parse() and safeParse() methods.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:53:20.082Z"
           },
           {
             "id": 3,
@@ -586,9 +588,10 @@
               1
             ],
             "details": "Create src/ebooks/ebooks.controller.ts with EbooksController class. Decorate with @Controller('ebooks'). Inject EbooksService. Implement @Get(':slugOrId') method accepting slugOrId param. Call service.getEbook(slugOrId). Return 200 response with Ebook entity. NotFoundException from service automatically handled by NestJS to return 404. Create src/ebooks/ebooks.module.ts, import EbooksService and register controller. Ensure module is imported in AppModule.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test with mocked EbooksService. Test case 1: GET /ebooks/valid-slug returns 200 with ebook data. Test case 2: GET /ebooks/valid-uuid returns 200 with ebook data. Test case 3: GET /ebooks/invalid returns 404 NotFoundException. Test response structure includes all Ebook fields and variables array. Use @nestjs/testing to create TestingModule.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:53:20.089Z"
           },
           {
             "id": 4,
@@ -598,14 +601,16 @@
               2
             ],
             "details": "Create src/common/utils/zod-schema-builder.spec.ts test file. Test required field validation: reject empty string, accept non-empty string. Test minLength validation: reject strings below min, accept strings at/above min. Test maxLength validation: reject strings above max, accept strings at/below max. Test pattern validation: reject non-matching format, accept matching format. Test optional fields: pass undefined successfully, accept valid value when provided. Test mixed configurations with multiple validators on single field. Test edge cases: null values, very long strings, special characters in patterns. Verify error messages are descriptive and include variable labels. Use describe/it structure with at least 15 test cases total.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Jest unit tests with direct function calls (no mocking needed). Create helper function to generate test variables. Use expect().toThrow() for parse validation failures and expect().toBeDefined() for successful schema generation. Test both parse() and safeParse() methods on generated schema. Aim for >95% code coverage of zod-schema-builder.ts.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:53:20.095Z"
           }
         ],
         "complexity": 5,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Break ebook endpoint into: (1) Create EbooksService with getEbook() supporting both UUID and slug lookups; (2) Implement buildZodSchema() utility for dynamic validation schema generation from EbookVariable[]; (3) Create EbooksController GET /ebooks/:slugOrId endpoint; (4) Add comprehensive unit tests for schema validation (required fields, min/max length, patterns, optional fields)"
+        "expansionPrompt": "Break ebook endpoint into: (1) Create EbooksService with getEbook() supporting both UUID and slug lookups; (2) Implement buildZodSchema() utility for dynamic validation schema generation from EbookVariable[]; (3) Create EbooksController GET /ebooks/:slugOrId endpoint; (4) Add comprehensive unit tests for schema validation (required fields, min/max length, patterns, optional fields)",
+        "updatedAt": "2026-06-12T07:53:20.095Z"
       },
       {
         "id": "9",
@@ -932,9 +937,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T07:46:24.766Z",
+      "lastModified": "2026-06-12T07:53:20.096Z",
       "taskCount": 12,
-      "completedCount": 7,
+      "completedCount": 8,
       "tags": [
         "master"
       ]
