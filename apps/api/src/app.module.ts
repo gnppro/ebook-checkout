@@ -5,6 +5,7 @@ import { BullModule } from '@nestjs/bull';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { dataSourceOptions } from './database/data-source';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { dataSourceOptions } from './database/data-source';
         },
       }),
     }),
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [AppService],

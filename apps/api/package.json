@@ -25,6 +25,8 @@
     "seed": "ts-node -r tsconfig-paths/register src/database/seeds/ebook.seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1067.0",
+    "@aws-sdk/s3-request-presigner": "^3.1067.0",
     "@nestjs/bull": "^11.0.4",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",

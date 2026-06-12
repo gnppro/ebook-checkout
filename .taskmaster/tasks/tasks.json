@@ -91,17 +91,18 @@
         "dependencies": [
           "1"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
             "title": "Install AWS SDK dependencies and configure S3Client",
             "description": "Install @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner packages, then create StorageModule and StorageService with S3Client initialization using environment variables for credentials and bucket configuration.",
             "dependencies": [],
-            "details": "Install packages via npm. Create src/storage/storage.module.ts as a global module that exports StorageService. In src/storage/storage.service.ts: inject ConfigService, initialize S3Client in constructor with AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION, and AWS_S3_BUCKET from environment. Support both AWS S3 and Cloudflare R2 by making endpoint configurable. Add environment variables to .env.example: AWS_S3_BUCKET, AWS_S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS=7, PDF_MAX_DOWNLOADS=10.",
-            "status": "pending",
+            "details": "Install packages via npm. Create src/storage/storage.module.ts as a global module that exports StorageService. In src/storage/storage.service.ts: inject ConfigService, initialize S3Client in constructor with AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION, and AWS_S3_BUCKET from environment. Support both AWS S3 and Cloudflare R2 by making endpoint configurable. Add environment variables to .env.example: AWS_S3_BUCKET, AWS_S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS=7, PDF_MAX_DOWNLOADS=10.\n<info added on 2026-06-12T06:10:58.964Z>\nCompleted: @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner (version 3.1067.0) installed in apps/api workspace. S3Client initialized in apps/api/src/storage/storage.service.ts using ConfigService to inject AWS_S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_S3_BUCKET. For Cloudflare R2 compatibility, optional AWS_S3_ENDPOINT environment variable added with forcePathStyle configuration in S3Client. StorageModule created as global module and registered in app.module.ts. All required environment variables (AWS_S3_BUCKET, AWS_S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS, PDF_MAX_DOWNLOADS) added to apps/api/.env.example.\n</info added on 2026-06-12T06:10:58.964Z>",
+            "status": "done",
             "testStrategy": "Unit test: verify S3Client is initialized with correct credentials from ConfigService. Test that missing env vars throw proper configuration errors.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:11:46.230Z"
           },
           {
             "id": 2,
@@ -111,9 +112,10 @@
               1
             ],
             "details": "Create upload method that uses PutObjectCommand with parameters: Bucket (from config), Key (provided key), Body (buffer), ContentType (application/pdf), ACL ('private'). Implement custom StorageException class for error wrapping. Add try-catch to catch S3ServiceException and re-throw as StorageException with meaningful message. Ensure method is async and returns Promise<void>.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: mock S3Client, verify PutObjectCommand is called with correct bucket, key, body, contentType='application/pdf', and ACL='private'. Test error handling by mocking S3ServiceException and verifying StorageException is thrown with proper message.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:11:46.238Z"
           },
           {
             "id": 3,
@@ -123,9 +125,10 @@
               1
             ],
             "details": "Create getSignedUrl method that accepts key and expirySeconds parameters. Use getSignedUrl utility from @aws-sdk/s3-request-presigner with GetObjectCommand. Configure expiry using expirySeconds parameter. Return URL as string matching pattern https://<bucket>.s3.<region>.amazonaws.com/<key>?X-Amz-*. Handle errors gracefully by catching exceptions and wrapping in StorageException.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: mock getSignedUrl utility, verify it receives GetObjectCommand with correct bucket and key, verify expirySeconds is passed correctly, validate returned URL format. Test error scenarios with invalid keys or permissions.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:11:46.242Z"
           },
           {
             "id": 4,
@@ -135,15 +138,17 @@
               2,
               3
             ],
-            "details": "Create src/storage/storage.service.spec.ts. Mock S3Client and its commands. Write integration test suite covering: (1) successful upload with correct parameters, (2) upload error handling with S3ServiceException, (3) successful getSignedUrl generation, (4) getSignedUrl with different expiry times, (5) edge cases like empty buffers or special characters in keys. Use jest.mock() for AWS SDK dependencies. Verify all methods are called with expected parameters.",
-            "status": "pending",
+            "details": "Create src/storage/storage.service.spec.ts. Mock S3Client and its commands. Write integration test suite covering: (1) successful upload with correct parameters, (2) upload error handling with S3ServiceException, (3) successful getSignedUrl generation, (4) getSignedUrl with different expiry times, (5) edge cases like empty buffers or special characters in keys. Use jest.mock() for AWS SDK dependencies. Verify all methods are called with expected parameters.\n<info added on 2026-06-12T06:11:35.788Z>\nImplementation complete: Test suite created at apps/api/src/storage/storage.service.spec.ts using jest.spyOn on S3Client.send and jest.mock for @aws-sdk/s3-request-presigner. Successfully implemented 6 tests verifying: PutObjectCommand parameters (bucket, key, body, contentType, ACL='private'), signed URL generation with configurable expiresIn, S3ServiceException error wrapping into StorageException, and non-S3 error propagation. All 10 tests passing, codebase passes lint and nest build validation.\n</info added on 2026-06-12T06:11:35.788Z>",
+            "status": "done",
             "testStrategy": "Mock entire S3Client using jest. Test happy paths for both upload and getSignedUrl. Test all error scenarios including network failures, permission issues, and invalid inputs. Verify method signatures and return types match specification.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:11:46.247Z"
           }
         ],
         "complexity": 5,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Decompose storage service into: (1) Install @aws-sdk/client-s3 and presigner dependencies; (2) Create StorageService with S3Client initialization from env config; (3) Implement upload() method with error handling; (4) Implement getSignedUrl() method and integration tests with mocked S3"
+        "expansionPrompt": "Decompose storage service into: (1) Install @aws-sdk/client-s3 and presigner dependencies; (2) Create StorageService with S3Client initialization from env config; (3) Implement upload() method with error handling; (4) Implement getSignedUrl() method and integration tests with mocked S3",
+        "updatedAt": "2026-06-12T06:11:46.247Z"
       },
       {
         "id": "3",
@@ -898,9 +903,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T05:47:03.166Z",
+      "lastModified": "2026-06-12T06:11:46.247Z",
       "taskCount": 12,
-      "completedCount": 1,
+      "completedCount": 2,
       "tags": [
         "master"
       ]
