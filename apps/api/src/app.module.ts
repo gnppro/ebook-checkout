@@ -8,6 +8,8 @@ import { AppService } from './app.service';
 import { dataSourceOptions } from './database/data-source';
 import { StorageModule } from './storage/storage.module';
 import { CheckoutModule } from './checkout/checkout.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { CheckoutModule } from './checkout/checkout.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
     StorageModule,
     CheckoutModule,
+    WebhooksModule,
+    EmailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

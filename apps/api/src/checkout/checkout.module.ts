@@ -32,5 +32,6 @@ import { REDIS_CLIENT, STRIPE_CLIENT } from './checkout.constants';
         }),
     },
   ],
+  exports: [STRIPE_CLIENT],
 })
 export class CheckoutModule {}

@@ -248,7 +248,7 @@
         "dependencies": [
           "3"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -256,9 +256,10 @@
             "description": "Set up express.raw() middleware in main.ts to handle raw request bodies required for Stripe signature verification on the webhook endpoint",
             "dependencies": [],
             "details": "In main.ts, configure express.raw({ type: 'application/json' }) middleware specifically for the /webhooks/stripe route before the main app initialization. This ensures the raw body is available for stripe.webhooks.constructEvent() signature validation. The middleware must preserve the raw buffer while still allowing NestJS request parsing for other routes.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Integration test: POST raw JSON to /webhooks/stripe and verify req.rawBody is available in the controller. Test that other routes still receive parsed JSON bodies normally.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:46:19.686Z"
           },
           {
             "id": 2,
@@ -268,9 +269,10 @@
               1
             ],
             "details": "Create src/webhooks/webhooks.service.ts with a method handleStripeEvent(rawBody: Buffer, signature: string) that calls stripe.webhooks.constructEvent(rawBody, signature, STRIPE_WEBHOOK_SECRET). Inject StripeService and catch SignatureVerificationError to return appropriate error responses. Log all incoming events for debugging. The service should return the validated event object or throw an error if signature is invalid.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: Mock stripe.webhooks.constructEvent; test valid signature returns event object; test invalid signature throws SignatureVerificationError; test missing STRIPE_WEBHOOK_SECRET throws error.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:46:19.694Z"
           },
           {
             "id": 3,
@@ -280,9 +282,10 @@
               2
             ],
             "details": "In WebhooksService, add a case handler for 'payment_intent.succeeded' events. Load the Order by stripePaymentIntentId from the event. Update order status to PAYMENT_CONFIRMED and set stripeChargeId from event.data.object.latest_charge. Inject @InjectQueue('pdf-generation') and call queue.add({ orderId: order.id }). Call EmailService.sendReceipt(order) to trigger receipt email. Ensure method returns event object for controller response.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: Mock OrderRepository.findOne(); mock Bull queue.add(); mock EmailService.sendReceipt(). Test payment_intent.succeeded updates order status correctly, adds correct job to queue, and triggers receipt email. Verify stripeChargeId is persisted from event data.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:46:19.702Z"
           },
           {
             "id": 4,
@@ -292,14 +295,16 @@
               3
             ],
             "details": "In handleStripeEvent(), before processing payment_intent.succeeded, check if Order.status is already PAYMENT_CONFIRMED (idempotency check - skip processing if already confirmed). Add case handler for 'payment_intent.payment_failed' to log warning and optionally update order status. Implement try-catch for all database operations and queue operations. Always return 200 status to Stripe regardless of processing outcome. Create comprehensive test suite covering: duplicate events are no-ops, failed payment events are handled, database errors don't prevent 200 response, queue failures are logged but don't break webhook response.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test duplicate event (same paymentIntentId) is idempotent - verify order status unchanged and queue.add not called. Test payment_intent.payment_failed updates order appropriately. Test database errors are caught and logged. Test queue enqueue failures don't prevent 200 response. E2E test full webhook flow with mock Stripe event payload.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T06:46:19.707Z"
           }
         ],
         "complexity": 6,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Break webhook handler into: (1) Configure express raw middleware for webhook signature verification; (2) Create WebhooksService with stripe.webhooks.constructEvent validation; (3) Implement payment_intent.succeeded handler with Order status updates and Bull queue job enqueuing; (4) Add idempotency checks and comprehensive error handling with test suite"
+        "expansionPrompt": "Break webhook handler into: (1) Configure express raw middleware for webhook signature verification; (2) Create WebhooksService with stripe.webhooks.constructEvent validation; (3) Implement payment_intent.succeeded handler with Order status updates and Bull queue job enqueuing; (4) Add idempotency checks and comprehensive error handling with test suite",
+        "updatedAt": "2026-06-12T06:46:19.707Z"
       },
       {
         "id": "5",
@@ -904,9 +909,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T06:33:47.316Z",
+      "lastModified": "2026-06-12T06:46:19.707Z",
       "taskCount": 12,
-      "completedCount": 3,
+      "completedCount": 4,
       "tags": [
         "master"
       ]
