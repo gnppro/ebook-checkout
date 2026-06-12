@@ -705,17 +705,18 @@
           "7",
           "9"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
             "title": "Create order page component with polling logic",
             "description": "Build app/order/[orderToken]/page.tsx with initial order fetch, setInterval polling for PENDING_PAYMENT/PDF_PROCESSING states, and proper cleanup on unmount",
             "dependencies": [],
-            "details": "Implement useEffect hook that fetches order from GET /orders/:orderToken on mount. Set up setInterval(5000) polling that continues while status is PENDING_PAYMENT or PDF_PROCESSING. Stop polling when status reaches terminal states (PDF_READY or PDF_FAILED). Add loading state during initial fetch. Clear interval in cleanup function on component unmount. Handle 404 errors by showing 'This link has expired' message. Use Next.js dynamic route parameter [orderToken] from useParams hook.",
-            "status": "pending",
+            "details": "Implement useEffect hook that fetches order from GET /orders/:orderToken on mount. Set up setInterval(5000) polling that continues while status is PENDING_PAYMENT or PDF_PROCESSING. Stop polling when status reaches terminal states (PDF_READY or PDF_FAILED). Add loading state during initial fetch. Clear interval in cleanup function on component unmount. Handle 404 errors by showing 'This link has expired' message. Use Next.js dynamic route parameter [orderToken] from useParams hook.\n<info added on 2026-06-12T08:21:28.831Z>\nBased on the user request, the implementation is complete and successful. Here is the new information to append to the subtask details:\n\nImplementation complete. Created server component at `apps/web/app/order/[orderToken]/page.tsx` with Next.js 16 compliant async params handling and noindex metadata. Built client component `apps/web/components/order/order-tracker.tsx` implementing polling logic (fetch on mount, 5-second intervals for non-terminal states, automatic cleanup), shadcn-style Badge component at `apps/web/components/ui/badge.tsx` for status display, order summary section showing ebook details and purchase info, download button triggering backend GET /download/:orderToken endpoint (opens in new tab, backend handles 302 redirect to signed URL avoiding CORS), downloads-used counter with limit enforcement, expiry date display, and 404 handling with expired link alert. Added Order and OrderStatus type definitions to `apps/web/lib/types.ts` and API helper functions getOrder/getDownloadUrl to `apps/web/lib/api.ts`. Comprehensive test coverage in `apps/web/__tests__/order-tracker.test.tsx` with 7 test cases. All 19 web test suite tests passing, TypeScript compilation clean, ESLint clean, Next.js production build successful.\n</info added on 2026-06-12T08:21:28.831Z>",
+            "status": "done",
             "testStrategy": "Mock API responses: test polling starts on PENDING_PAYMENT, verify setInterval called with 5000ms interval. Mock status transition to PDF_READY after first poll, verify polling stops. Test PDF_FAILED state stops polling. Mock 404 response, verify expired message displays. Test interval cleanup on unmount using jest.clearAllTimers().",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:21:47.414Z"
           },
           {
             "id": 2,
@@ -725,9 +726,10 @@
               1
             ],
             "details": "Add conditional Badge rendering: PENDING_PAYMENT → blue badge 'Payment received - preparing PDF', PDF_PROCESSING → yellow 'Personalizing your eBook...', PDF_READY → green 'Your eBook is ready!', PDF_FAILED → red 'Something went wrong - contact support'. Display order summary including ebook cover image, title, total amount with currency, and masked buyer email. Use shadcn Card component to wrap order details. Add loading skeleton component during initial data fetch. Ensure responsive layout for mobile-first design.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test with React Testing Library: render component with each status value (PENDING_PAYMENT, PDF_PROCESSING, PDF_READY, PDF_FAILED), verify correct badge text and color displays. Test masked email format shows first character + asterisks + domain. Verify order details (title, amount, cover) render correctly. Test loading skeleton appears before data loads.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:21:47.422Z"
           },
           {
             "id": 3,
@@ -737,9 +739,10 @@
               2
             ],
             "details": "Show download button only when order.status === PDF_READY. Display download usage: '{downloadCount}/{maxDownloads} downloads used'. Display expiry information: 'Link expires on {date}' formatted from pdfSignedUrlExpiresAt. Button links to /download/:orderToken with target='_blank' or triggers direct download. Implement server-side API route app/download/[orderToken]/route.ts that proxies GET /download/:orderToken from backend to avoid CORS issues and enforce download limits server-side. Handle edge cases: downloadCount >= maxDownloads (disable button), link expired (show error message).",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Test download button hidden when status !== PDF_READY. Verify button visible and enabled when status is PDF_READY and downloadCount < maxDownloads. Test button disabled when downloadCount >= maxDownloads. Verify download count displays correctly (e.g., '2/5 downloads used'). Mock download endpoint and verify navigation to /download/:orderToken on click. Test expiry date formatting.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:21:47.427Z"
           },
           {
             "id": 4,
@@ -749,14 +752,16 @@
               3
             ],
             "details": "Create loading skeleton that displays while fetching order data using shadcn Skeleton component. Implement error states: expired token → 'This link has expired. Contact support.' message using shadcn Alert, PDF generation failed → 'Something went wrong - contact support.' message with retry option. Add meta tags for SEO: noindex to prevent search engine indexing using Next.js metadata export. Build responsive design using Tailwind CSS with mobile-first approach (stack vertically on small screens, grid layout on larger screens). Use shadcn Alert for error messages, Card for order summary container, Badge for status indicators. Test on mobile viewport and desktop. Ensure all interactive elements (buttons, links) are touch-friendly.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: verify loading skeleton renders while data fetches, then disappears when data loads. Test 404 error shows expired message. Test PDF_FAILED status shows error alert with correct text. Integration test: verify page renders correctly on mobile (375px) and desktop (1024px) viewports. Test meta tags are set with noindex. Verify all buttons have adequate touch target size (min 44px). Check link navigation behavior on download button.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:21:47.432Z"
           }
         ],
         "complexity": 6,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Decompose order tracking into: (1) Create /order/[orderToken]/page.tsx with polling logic (setInterval + cleanup); (2) Implement status badge component with conditional rendering based on order status; (3) Create download button with permission enforcement and download trigger; (4) Implement loading skeleton, error states, and responsive design; (5) Add comprehensive unit tests for polling behavior, status transitions, and error handling"
+        "expansionPrompt": "Decompose order tracking into: (1) Create /order/[orderToken]/page.tsx with polling logic (setInterval + cleanup); (2) Implement status badge component with conditional rendering based on order status; (3) Create download button with permission enforcement and download trigger; (4) Implement loading skeleton, error states, and responsive design; (5) Add comprehensive unit tests for polling behavior, status transitions, and error handling",
+        "updatedAt": "2026-06-12T08:21:47.432Z"
       },
       {
         "id": "11",
@@ -943,9 +948,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T08:06:09.202Z",
+      "lastModified": "2026-06-12T08:21:47.432Z",
       "taskCount": 12,
-      "completedCount": 9,
+      "completedCount": 10,
       "tags": [
         "master"
       ]

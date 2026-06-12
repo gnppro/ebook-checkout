@@ -32,3 +32,25 @@ export interface CheckoutSessionResponse {
 }
 
 export type StoryVariables = Record<string, string>;
+
+// Mirrors the API's OrderDto (apps/api/src/orders/dto/order.dto.ts)
+
+export type OrderStatus =
+  | 'pending_payment'
+  | 'payment_confirmed'
+  | 'pdf_processing'
+  | 'pdf_ready'
+  | 'pdf_failed';
+
+export interface Order {
+  status: OrderStatus;
+  ebookTitle: string;
+  ebookCoverUrl: string;
+  amountTotal: number;
+  currency: string;
+  buyerEmail: string; // masked by the API
+  pdfSignedUrl: string | null;
+  downloadCount: number;
+  maxDownloads: number;
+  pdfSignedUrlExpiresAt: string | null;
+}

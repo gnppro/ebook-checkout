@@ -1,6 +1,7 @@
 import type {
   CheckoutSessionResponse,
   Ebook,
+  Order,
   StoryVariables,
 } from './types';
 
@@ -56,6 +57,22 @@ export async function createCheckoutSession(payload: {
     return parseError(response);
   }
   return response.json() as Promise<CheckoutSessionResponse>;
+}
+
+export async function getOrder(orderToken: string): Promise<Order> {
+  const response = await fetch(
+    `${API_BASE_URL}/orders/${encodeURIComponent(orderToken)}`,
+  );
+  if (!response.ok) {
+    return parseError(response);
+  }
+  return response.json() as Promise<Order>;
+}
+
+// The backend redirects this endpoint to the signed PDF URL, so a plain
+// link navigation works without any CORS involvement.
+export function getDownloadUrl(orderToken: string): string {
+  return `${API_BASE_URL}/download/${encodeURIComponent(orderToken)}`;
 }
 
 export function formatPrice(amountInCents: number, currency: string): string {
