@@ -94,8 +94,9 @@ export class WebhooksService {
   private async handlePaymentSucceeded(
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<void> {
-    const order = await this.orderRepository.findOneBy({
-      stripePaymentIntentId: paymentIntent.id,
+    const order = await this.orderRepository.findOne({
+      where: { stripePaymentIntentId: paymentIntent.id },
+      relations: { ebook: true },
     });
 
     if (!order) {
@@ -133,13 +134,29 @@ export class WebhooksService {
     }
 
     try {
-      await this.emailService.sendReceipt(order);
+      const charge = await this.resolveCharge(paymentIntent);
+      await this.emailService.sendReceipt(order, charge);
     } catch (error) {
       this.logger.error(
         `Failed to send receipt email for order ${order.id}`,
         error instanceof Error ? error.stack : String(error),
       );
     }
+  }
+
+  private async resolveCharge(
+    paymentIntent: Stripe.PaymentIntent,
+  ): Promise<Stripe.Charge | null> {
+    if (
+      paymentIntent.latest_charge &&
+      typeof paymentIntent.latest_charge !== 'string'
+    ) {
+      return paymentIntent.latest_charge;
+    }
+    if (typeof paymentIntent.latest_charge === 'string') {
+      return this.stripe.charges.retrieve(paymentIntent.latest_charge);
+    }
+    return null;
   }
 
   private handlePaymentFailed(paymentIntent: Stripe.PaymentIntent): void {

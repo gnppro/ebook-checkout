@@ -40,6 +40,7 @@ describe('WebhooksService', () => {
 
   const stripe = {
     webhooks: { constructEvent: jest.fn() },
+    charges: { retrieve: jest.fn() },
   };
 
   const config = {
@@ -49,7 +50,7 @@ describe('WebhooksService', () => {
   let order: Partial<Order>;
 
   const orderRepository = {
-    findOneBy: jest.fn(),
+    findOne: jest.fn(),
     save: jest.fn(),
   };
 
@@ -69,8 +70,9 @@ describe('WebhooksService', () => {
     };
 
     stripe.webhooks.constructEvent.mockReturnValue(succeededEvent);
+    stripe.charges.retrieve.mockResolvedValue({ id: 'ch_test_456' });
     config.getOrThrow.mockReturnValue('whsec_test');
-    orderRepository.findOneBy.mockResolvedValue(order);
+    orderRepository.findOne.mockResolvedValue(order);
     orderRepository.save.mockImplementation((o: Order) => Promise.resolve(o));
     pdfQueue.add.mockResolvedValue({ id: 'job-1' });
     emailService.sendReceipt.mockResolvedValue(undefined);
@@ -108,7 +110,7 @@ describe('WebhooksService', () => {
       await expect(
         service.handleStripeEvent(rawBody, signature),
       ).rejects.toThrow(BadRequestException);
-      expect(orderRepository.findOneBy).not.toHaveBeenCalled();
+      expect(orderRepository.findOne).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException when the signature header is missing', async () => {
@@ -133,8 +135,9 @@ describe('WebhooksService', () => {
     it('confirms the order and persists the charge id', async () => {
       const result = await service.handleStripeEvent(rawBody, signature);
 
-      expect(orderRepository.findOneBy).toHaveBeenCalledWith({
-        stripePaymentIntentId: paymentIntent.id,
+      expect(orderRepository.findOne).toHaveBeenCalledWith({
+        where: { stripePaymentIntentId: paymentIntent.id },
+        relations: { ebook: true },
       });
       expect(orderRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -170,12 +173,40 @@ describe('WebhooksService', () => {
       );
     });
 
-    it('triggers the receipt email', async () => {
+    it('triggers the receipt email with the retrieved charge', async () => {
       await service.handleStripeEvent(rawBody, signature);
 
+      expect(stripe.charges.retrieve).toHaveBeenCalledWith('ch_test_456');
       expect(emailService.sendReceipt).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'order-uuid' }),
+        expect.objectContaining({ id: 'ch_test_456' }),
       );
+    });
+
+    it('passes an expanded latest_charge object without re-fetching it', async () => {
+      const expandedCharge = { id: 'ch_expanded' };
+      stripe.webhooks.constructEvent.mockReturnValue({
+        ...succeededEvent,
+        data: {
+          object: { ...paymentIntent, latest_charge: expandedCharge },
+        },
+      });
+
+      await service.handleStripeEvent(rawBody, signature);
+
+      expect(stripe.charges.retrieve).not.toHaveBeenCalled();
+      expect(emailService.sendReceipt).toHaveBeenCalledWith(
+        expect.anything(),
+        expandedCharge,
+      );
+    });
+
+    it('still sends the receipt when the charge cannot be retrieved', async () => {
+      stripe.charges.retrieve.mockRejectedValue(new Error('stripe down'));
+
+      const result = await service.handleStripeEvent(rawBody, signature);
+
+      expect(result).toEqual({ received: true });
     });
 
     it('is a no-op when the order is already confirmed (idempotency)', async () => {
@@ -190,7 +221,7 @@ describe('WebhooksService', () => {
     });
 
     it('still acks when no order matches the payment intent', async () => {
-      orderRepository.findOneBy.mockResolvedValue(null);
+      orderRepository.findOne.mockResolvedValue(null);
 
       const result = await service.handleStripeEvent(rawBody, signature);
 
@@ -247,7 +278,7 @@ describe('WebhooksService', () => {
 
       const result = await service.handleStripeEvent(rawBody, signature);
 
-      expect(orderRepository.findOneBy).not.toHaveBeenCalled();
+      expect(orderRepository.findOne).not.toHaveBeenCalled();
       expect(result).toEqual({ received: true });
     });
   });

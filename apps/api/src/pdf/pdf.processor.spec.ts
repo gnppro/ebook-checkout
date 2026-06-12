@@ -136,7 +136,10 @@ describe('PdfProcessor', () => {
       Date.now(),
     );
 
-    expect(emailService.sendDownloadReady).toHaveBeenCalledWith(order);
+    expect(emailService.sendDownloadReady).toHaveBeenCalledWith(
+      order,
+      order.ebook,
+    );
   });
 
   it('drops the job silently when the order does not exist', async () => {

@@ -88,7 +88,7 @@ export class PdfProcessor {
       this.logger.log(`Personalized PDF ready for order ${order.id}`);
 
       try {
-        await this.emailService.sendDownloadReady(order);
+        await this.emailService.sendDownloadReady(order, order.ebook);
       } catch (error) {
         this.logger.error(
           `Failed to send download-ready email for order ${order.id}`,

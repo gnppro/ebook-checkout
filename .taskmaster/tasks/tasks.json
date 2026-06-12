@@ -2,7 +2,7 @@
   "master": {
     "tasks": [
       {
-        "id": 1,
+        "id": "1",
         "title": "Backend Infrastructure & Database Setup",
         "description": "Set up PostgreSQL and Redis infrastructure with TypeORM, Docker Compose for local development, and database schema migrations for Order and Ebook entities",
         "details": "Install @nestjs/typeorm, @nestjs/config, typeorm, pg, bull, @nestjs/bull dependencies. Create docker-compose.yml with PostgreSQL 16 (POSTGRES_DB=ebook_checkout, exposed port 5432) and Redis 7 (port 6379) services. Configure TypeORM in AppModule with entities autoload and migrations. Create src/common/entities/order.entity.ts with all fields per PRD spec (id UUID, orderToken string unique, buyerEmail, ebookId FK, storyVariables jsonb, stripePaymentIntentId, stripeChargeId nullable, amountTotal int, currency varchar, status enum, pdfKey nullable, pdfSignedUrl nullable, pdfSignedUrlExpiresAt timestamp, downloadCount int default 0, maxDownloads int default 10, receiptEmailSentAt nullable, downloadEmailSentAt nullable, createdAt, updatedAt). Create src/common/entities/ebook.entity.ts (id UUID, slug unique, title, description, coverImageUrl, pdfTemplatePath, priceInCents int, currency, variables jsonb array, isActive boolean, createdAt). Add OrderStatus enum. Generate initial migration with `npm run migration:generate`. Create seed script in src/database/seeds/ebook.seed.ts inserting one sample Ebook with 3-4 test variables (protagonistName required text 2-50 chars, city optional text, petName optional text). Add migration:run, migration:generate, and seed npm scripts to package.json.",
@@ -82,7 +82,7 @@
         "updatedAt": "2026-06-12T05:47:03.165Z"
       },
       {
-        "id": 2,
+        "id": "2",
         "title": "S3/R2 Storage Service Integration",
         "description": "Implement StorageService for S3-compatible object storage (AWS S3 or Cloudflare R2) with upload and signed URL generation methods",
         "details": "Install @aws-sdk/client-s3, @aws-sdk/s3-request-presigner. Create src/storage/storage.module.ts and storage.service.ts. Inject ConfigService. In StorageService: initialize S3Client with credentials from env (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION, AWS_S3_BUCKET or R2 equivalents). Implement async upload(key: string, buffer: Buffer, contentType: string): Promise<void> using PutObjectCommand with private ACL. Implement async getSignedUrl(key: string, expirySeconds: number): Promise<string> using getSignedUrl from @aws-sdk/s3-request-presigner with GetObjectCommand. Add error handling (S3ServiceException → wrap in custom StorageException). Register StorageModule globally. Add env vars to .env.example: AWS_S3_BUCKET=ebook-assets, AWS_S3_REGION=us-east-1, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS=7, PDF_MAX_DOWNLOADS=10.",
@@ -151,7 +151,7 @@
         "updatedAt": "2026-06-12T06:11:46.247Z"
       },
       {
-        "id": 3,
+        "id": "3",
         "title": "Stripe Payment Integration & Checkout Session Endpoint",
         "description": "Integrate Stripe SDK, implement POST /checkout/session endpoint to create PaymentIntents and persist checkout sessions in Redis with order records",
         "details": "Install stripe@14.x, class-validator, class-transformer. Add STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET to env. Create src/checkout/checkout.module.ts, checkout.controller.ts, checkout.service.ts. Create DTOs: CreateCheckoutSessionDto with @IsUUID ebookId, @IsObject @ValidateNested storyVariables (Record<string,string>), @IsEmail buyerEmail. In CheckoutService: inject Stripe (initialize with secret key), TypeORM OrderRepository, EbookRepository, Redis (Bull queue connection). Implement createSession(dto): (1) load Ebook or throw NotFoundException; (2) validate storyVariables keys match ebook.variables array using buildZodSchema helper (src/common/utils/zod-schema-builder.ts) - throw BadRequestException with field errors if invalid; (3) stripe.paymentIntents.create({ amount: ebook.priceInCents, currency: ebook.currency, metadata: { ebookId } }); (4) generate orderToken = crypto.randomBytes(16).toString('hex'); (5) create Order with status PENDING_PAYMENT, save; (6) store CheckoutSession in Redis with 1h TTL (key: checkout:<sessionId>, value: JSON); (7) return { sessionId, clientSecret, orderToken, amountTotal, currency }. Add rate limit guard (10 req/min/IP) using @nestjs/throttler. Register CheckoutModule in AppModule.",
@@ -245,7 +245,7 @@
         "updatedAt": "2026-06-12T07:02:45.284Z"
       },
       {
-        "id": 4,
+        "id": "4",
         "title": "Stripe Webhook Handler & Payment Confirmation",
         "description": "Implement POST /webhooks/stripe endpoint with signature verification, handle payment_intent.succeeded to confirm orders and enqueue PDF generation jobs",
         "details": "Create src/webhooks/webhooks.module.ts, webhooks.controller.ts, webhooks.service.ts. In controller: add @Post('stripe') with @Headers('stripe-signature') and @Req() rawBody (configure express.raw() middleware for this route in main.ts). In WebhooksService.handleStripeEvent(rawBody, signature): (1) stripe.webhooks.constructEvent(rawBody, signature, STRIPE_WEBHOOK_SECRET) - return 400 if invalid; (2) switch event.type: case 'payment_intent.succeeded': load Order by stripePaymentIntentId (idempotency check - if already PAYMENT_CONFIRMED skip); update status to PAYMENT_CONFIRMED, stripeChargeId from event.data.object.latest_charge; enqueue PDF job to 'pdf-generation' queue with { orderId }; trigger receipt email (EmailService.sendReceipt). case 'payment_intent.payment_failed': log warning, optionally update order. Always return 200 to Stripe. Add Bull queue injection (@InjectQueue('pdf-generation')). Create src/email/email.module.ts and email.service.ts stub (implementation in later task). Register WebhooksModule.",
@@ -313,7 +313,7 @@
         "updatedAt": "2026-06-12T06:46:19.707Z"
       },
       {
-        "id": 5,
+        "id": "5",
         "title": "PDF Personalization Service & Bull Worker",
         "description": "Implement PDF injection logic using pdf-lib to replace form field placeholders with buyer variables, and Bull queue processor to orchestrate template download, injection, upload, and order updates",
         "details": "Install pdf-lib@1.17.x, @nestjs/bull, bull. Create src/pdf/pdf.module.ts, pdf.service.ts, pdf.processor.ts, pdf-variables.service.ts. In PdfVariablesService.buildVariablesMap(order, ebook): merge order.storyVariables with system variables { purchaseDate: order.createdAt formatted, orderId: order.id.slice(-8), buyerEmail: order.buyerEmail }. In PdfService.injectVariables(templateBuffer, variables): use PDFDocument.load(templateBuffer); const form = pdfDoc.getForm(); for (const [key, value] of Object.entries(variables)) { try { const field = form.getTextField(key); field.setText(value); field.enableReadOnly(); } catch { log warning if field not found } }; form.flatten(); return Buffer.from(await pdfDoc.save()). In pdf.processor.ts: @Processor('pdf-generation') class PdfProcessor { @Process('generate-pdf') async handleGeneratePdf(job: Job<{ orderId: string }>) { (1) load Order + Ebook; (2) update Order status to PDF_PROCESSING; (3) stream master PDF from S3 using ebook.pdfTemplatePath (StorageService - add download method); (4) build variables map; (5) inject variables; (6) upload personalized PDF to S3 key pdfs/${orderId}/${orderToken}.pdf; (7) generate signed URL with PDF_DOWNLOAD_VALIDITY_DAYS * 86400 seconds; (8) update Order: pdfKey, pdfSignedUrl, pdfSignedUrlExpiresAt = now + validity days, status PDF_READY; (9) trigger download-ready email. Handle errors: on exception set status PDF_FAILED, log critical. Configure Bull retries: attempts 3, exponential backoff { delay: 5000, type: 'exponential' }. On job.attemptsMade === job.opts.attempts → PDF_FAILED + alert (console.error + future: Sentry). Register Bull queue in PdfModule.forRoot. Add StorageService.download(key) method returning Buffer stream.",
@@ -409,7 +409,7 @@
         "updatedAt": "2026-06-12T07:14:24.503Z"
       },
       {
-        "id": 6,
+        "id": "6",
         "title": "Email Service & Notification Templates",
         "description": "Implement EmailService with Resend API integration, create Handlebars templates for receipt and download-ready emails, send emails on payment confirmation and PDF completion",
         "details": "Install resend@3.x, handlebars@4.x. Add RESEND_API_KEY, EMAIL_FROM env vars. Create src/email/email.service.ts with Resend client. Create src/email/templates/receipt.hbs: layout with order summary (orderId last 8 chars, ebook title, amount formatted, last 4 card digits from Stripe charge object, purchaseDate, buyer email), tracking link https://{{appBaseUrl}}/order/{{orderToken}}, note that download email is coming. Create templates/download-ready.hbs: personalized greeting (use first story variable if available, else 'Hi there'), large 'Download My eBook' CTA button linking to https://{{appBaseUrl}}/download/{{orderToken}}, expiry notice (7 days, 10 downloads max), tracking link. In EmailService: implement async sendReceipt(order: Order, charge: Stripe.Charge): compile receipt.hbs with Handlebars, resend.emails.send({ from: EMAIL_FROM, to: order.buyerEmail, subject: 'Your Order Receipt - [Ebook Title]', html }); update order.receiptEmailSentAt. Implement async sendDownloadReady(order: Order, ebook: Ebook): compile download-ready.hbs, send, update downloadEmailSentAt. Add error handling: log email failures, do not throw (non-blocking). Register EmailModule globally.",
@@ -419,7 +419,7 @@
           "4",
           "5"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -427,9 +427,10 @@
             "description": "Install resend@3.x and handlebars@4.x packages, configure RESEND_API_KEY and EMAIL_FROM environment variables",
             "dependencies": [],
             "details": "Run npm install resend@3.x handlebars@4.x. Add RESEND_API_KEY and EMAIL_FROM to .env file. Verify installation by checking package.json and testing import statements in a temporary file. Create environment variable documentation.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Verify packages are installed in node_modules and can be imported without errors. Confirm .env variables are properly loaded via ConfigService.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:23:08.279Z"
           },
           {
             "id": 2,
@@ -439,9 +440,10 @@
               1
             ],
             "details": "Create src/email/email.service.ts with Resend client initialization using RESEND_API_KEY from ConfigService. Implement error logging without throwing exceptions to prevent blocking order flow. Add helper methods for template compilation and email sending with retry logic. Create src/email/email.module.ts and register globally in AppModule.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test EmailService instantiation with mocked ConfigService. Mock Resend client and verify it's initialized with correct API key. Test error handling logs failures without throwing. Verify module is registered globally.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:29:59.104Z"
           },
           {
             "id": 3,
@@ -451,9 +453,10 @@
               1
             ],
             "details": "Create src/email/templates/receipt.hbs with HTML layout containing: orderId (last 8 chars), ebook title, amount formatted as currency, last 4 card digits from Stripe charge object, purchaseDate formatted, buyer email, and tracking link (https://{{appBaseUrl}}/order/{{orderToken}}). Include note about upcoming download email. Use Handlebars syntax for variable interpolation and ensure responsive email design.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Compile template with mock data (order, charge, appBaseUrl objects). Verify HTML output contains all required fields: orderId last 8 chars, amount formatted, card last 4 digits, tracking URL with correct orderToken. Test with various currency formats and date locales.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:29:59.111Z"
           },
           {
             "id": 4,
@@ -464,17 +467,19 @@
               3
             ],
             "details": "Create download-ready.hbs with personalized greeting (use 'first' story variable or default 'Hi there'), prominent 'Download My eBook' CTA button (href: https://{{appBaseUrl}}/download/{{orderToken}}), expiry notice (7 days, 10 downloads max), and tracking link. Implement EmailService.sendReceipt(order, charge) and sendDownloadReady(order, ebook) methods: compile templates with Handlebars, call resend.emails.send(), update corresponding timestamps (receiptEmailSentAt, downloadEmailSentAt). Add idempotency checks to prevent duplicate sends. Implement graceful error handling that logs failures without throwing.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test sendReceipt(): mock Resend client and Order repo, verify resend.emails.send called with correct to/from/subject/html containing orderId, amount, tracking link, last 4 card digits. Unit test sendDownloadReady(): verify html contains download button href matching /download/:orderToken and expiry text. Test idempotency by calling methods twice and verifying only one email is sent. Test error handling logs exceptions without throwing.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:29:59.117Z"
           }
         ],
         "complexity": 5,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Break email service into: (1) Install Resend SDK and Handlebars; (2) Create EmailService with Resend client initialization; (3) Create receipt.hbs template with order summary formatting; (4) Create download-ready.hbs template with personalized greeting and CTA; (5) Implement sendReceipt() and sendDownloadReady() methods with error handling and idempotency"
+        "expansionPrompt": "Break email service into: (1) Install Resend SDK and Handlebars; (2) Create EmailService with Resend client initialization; (3) Create receipt.hbs template with order summary formatting; (4) Create download-ready.hbs template with personalized greeting and CTA; (5) Implement sendReceipt() and sendDownloadReady() methods with error handling and idempotency",
+        "updatedAt": "2026-06-12T07:29:59.117Z"
       },
       {
-        "id": 7,
+        "id": "7",
         "title": "Order Retrieval & Download Endpoints",
         "description": "Implement GET /orders/:orderToken for polling order status and GET /download/:orderToken for controlled PDF downloads with count/expiry enforcement",
         "details": "Create src/orders/orders.module.ts, orders.controller.ts, orders.service.ts. In OrdersService: implement async getOrderByToken(orderToken): load Order + Ebook (join), return DTO with { status, ebookTitle, ebookCoverUrl, amountTotal, currency, buyerEmail: maskEmail(order.buyerEmail), pdfSignedUrl: status === PDF_READY ? order.pdfSignedUrl : null, downloadCount, maxDownloads, pdfSignedUrlExpiresAt } - throw NotFoundException if not found or expired (expiresAt < now). Helper maskEmail: show first 3 chars + *** + domain. In OrdersController GET /orders/:orderToken: call service, return 200 with DTO; 404 for invalid/expired. Implement async initiateDownload(orderToken): (1) load Order; (2) validate: status === PDF_READY && downloadCount < maxDownloads && pdfSignedUrlExpiresAt > now - throw ForbiddenException with message if failed; (3) increment downloadCount, save; (4) return 302 redirect to pdfSignedUrl. GET /download/:orderToken controller: call initiateDownload, return redirect; catch ForbiddenException → 403 with JSON { message: 'Download limit reached' | 'Link expired' }; 404 unknown token. Add indexes: Order.orderToken unique, Order.stripePaymentIntentId unique.",
@@ -537,7 +542,7 @@
         "expansionPrompt": "Decompose order endpoints into: (1) Create OrdersService with getOrderByToken() method including expiry validation; (2) Implement email masking utility; (3) Create OrderDto with conditional PDF URL exposure; (4) Create OrdersController with GET /orders/:orderToken and GET /download/:orderToken endpoints with redirect/error handling; (5) Implement download count enforcement and comprehensive E2E testing"
       },
       {
-        "id": 8,
+        "id": "8",
         "title": "Ebooks API Endpoint & Dynamic Form Schema Generation",
         "description": "Implement GET /ebooks/:slugOrId endpoint returning ebook templates with variables config, and Zod schema builder utility for runtime validation",
         "details": "Create src/ebooks/ebooks.module.ts, ebooks.controller.ts, ebooks.service.ts. In EbooksService: implement async getEbook(slugOrId): find Ebook by id (UUID) or slug, where isActive=true; throw NotFoundException if not found or inactive. Return full Ebook entity including variables array. In EbooksController GET /ebooks/:slugOrId: call service, return 200 with Ebook; 404 otherwise. Create src/common/utils/zod-schema-builder.ts: export function buildZodSchema(variables: EbookVariable[]): z.ZodObject<any> { const shape: Record<string, z.ZodTypeAny> = {}; for (const v of variables) { let field = z.string(); if (v.required) field = field.min(1, `${v.label} is required`); if (v.minLength) field = field.min(v.minLength, `${v.label} must be at least ${v.minLength} characters`); if (v.maxLength) field = field.max(v.maxLength); if (v.pattern) field = field.regex(new RegExp(v.pattern), `${v.label} format invalid`); shape[v.key] = v.required ? field : field.optional(); } return z.object(shape); }. Export type EbookVariable = { key: string; label: string; placeholder: string; type: 'text' | 'name' | 'city' | 'date'; required: boolean; minLength?: number; maxLength?: number; pattern?: string }. Register EbooksModule.",
@@ -598,7 +603,7 @@
         "expansionPrompt": "Break ebook endpoint into: (1) Create EbooksService with getEbook() supporting both UUID and slug lookups; (2) Implement buildZodSchema() utility for dynamic validation schema generation from EbookVariable[]; (3) Create EbooksController GET /ebooks/:slugOrId endpoint; (4) Add comprehensive unit tests for schema validation (required fields, min/max length, patterns, optional fields)"
       },
       {
-        "id": 9,
+        "id": "9",
         "title": "Frontend Checkout Wizard - Story Customization & Payment Flow",
         "description": "Build React checkout wizard with 3 steps: dynamic form with live preview (Step 1), order review (Step 2), Stripe embedded payment (Step 3), using React Hook Form, Zod, shadcn/ui, and Stripe Elements",
         "details": "Install in apps/web: react-hook-form@7.x, zod@3.x, @stripe/react-stripe-js, @stripe/stripe-js, tailwindcss@4.x (configure), @radix-ui/react-* (for shadcn components). Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE_URL to env. Create app/checkout/page.tsx with wizard state machine (useState: step 1-3, storyVariables, buyerEmail, clientSecret, orderToken). Step 1: fetch ebook from API, build Zod schema dynamically using buildZodSchema (copy from backend to frontend lib), useForm with zodResolver. Render form fields via ebook.variables.map((v) => v.type === 'text' ? <Input /> : ...) with shadcn Input/Textarea/FormLabel/FormMessage. Add live preview panel (desktop: right sidebar w-1/3, mobile: collapsible Accordion below form) showing story excerpt with {{key}} placeholders replaced by form.watch() values in real-time (use simple string interpolation for demo - e.g., 'Once upon a time, {{protagonistName}} lived in {{city}}...'). On valid submit → setStep(2). Step 2: <OrderReview /> showing ebook cover (Next/Image), title, story variables list (key: value pairs), price, email input (validated with z.string().email()). 'Edit' button → setStep(1). 'Proceed to Payment' → POST /checkout/session, store clientSecret + orderToken, setStep(3). Step 3: <StripePaymentStep /> wrapping <Elements stripe={loadStripe(pubKey)} options={{ clientSecret }}><PaymentElement /><Button loading={isSubmitting}>Pay</Button></Elements>. On submit: stripe.confirmPayment({ redirect: 'if_required', return_url: `${window.location.origin}/order/${orderToken}` }); on success navigate to /order/[orderToken]; on error show Alert destructive variant with error.message. Add loading spinners, disable buttons during async ops. Mobile-first responsive (test 375px and 1280px viewports). Use shadcn Button, Input, Textarea, FormLabel, FormMessage, Alert, Card components. Create shared components in apps/web/components/ui via shadcn CLI (npx shadcn@latest add button input textarea form alert card).",
@@ -674,7 +679,7 @@
         "expansionPrompt": "Break frontend checkout into: (1) Install React Hook Form, Zod, @stripe/react-stripe-js, shadcn/ui dependencies; (2) Create 3-step wizard state machine with useState for step, variables, email, Stripe data; (3) Implement Step 1 with dynamic form fields matching ebook variables and live preview panel; (4) Implement Step 2 with order review, email input, and order summary; (5) Implement Step 3 with Stripe Elements payment and success/error handling with navigation"
       },
       {
-        "id": 10,
+        "id": "10",
         "title": "Frontend Order Tracking & Download Page",
         "description": "Build /order/[orderToken] confirmation page with polling for order status updates, download button, and expiry/limit display",
         "details": "Create app/order/[orderToken]/page.tsx. Fetch order from GET /orders/:orderToken on mount. Use setInterval(5000) polling while status is PENDING_PAYMENT or PDF_PROCESSING; stop polling when status reaches PDF_READY or PDF_FAILED (terminal states). Display order summary: ebook cover/title, amount, masked buyer email, status badge (shadcn Badge component: PENDING_PAYMENT → blue 'Payment received - preparing PDF', PDF_PROCESSING → yellow 'Personalizing your eBook...', PDF_READY → green 'Your eBook is ready!', PDF_FAILED → red 'Something went wrong - contact support'). When status === PDF_READY: show prominent 'Download My eBook' Button linking to /download/:orderToken (opens in new tab or triggers download), display remaining downloads ('{downloadCount}/{maxDownloads} downloads used') and expiry date (format: 'Link expires on {date}'). Handle expired/unknown token: 404 from API → show 'This link has expired. Contact support.' message. Add loading skeleton during initial fetch. Use Next.js App Router dynamic route [orderToken]. Add meta tags for SEO (noindex). Responsive mobile-first. Use shadcn Card, Badge, Button, Alert components. Clear interval on unmount (useEffect cleanup). Create app/download/[orderToken]/route.ts API route that proxies GET /download/:orderToken from backend (server-side redirect to avoid CORS issues) OR client-side redirect directly to backend endpoint (simpler - verify backend CORS allows).",
@@ -738,7 +743,7 @@
         "expansionPrompt": "Decompose order tracking into: (1) Create /order/[orderToken]/page.tsx with polling logic (setInterval + cleanup); (2) Implement status badge component with conditional rendering based on order status; (3) Create download button with permission enforcement and download trigger; (4) Implement loading skeleton, error states, and responsive design; (5) Add comprehensive unit tests for polling behavior, status transitions, and error handling"
       },
       {
-        "id": 11,
+        "id": "11",
         "title": "Security Hardening, Rate Limiting & Error Handling",
         "description": "Implement rate limiting on checkout endpoint, HTTPS enforcement, CORS configuration, global exception filters, and security best practices audit",
         "details": "Install @nestjs/throttler@5.x. Configure ThrottlerModule.forRoot in AppModule: ttl: 60000 (1 min), limit: 10 (10 req/min). Apply @Throttle() decorator to CheckoutController.createSession (override to 10 req/min/IP). Add @UseGuards(ThrottlerGuard). In main.ts: app.enableCors({ origin: process.env.FRONTEND_URL, credentials: true }); app.use(helmet()) (install helmet@7.x for security headers). Enforce HTTPS in production (add middleware or reverse proxy config note). Create src/common/filters/http-exception.filter.ts: catch-all @Catch() filter logging exceptions to console (future: Sentry) and returning sanitized error responses (never leak stack traces or internal details to client - return generic 'Internal server error' for 500s). Apply globally in main.ts: app.useGlobalFilters(new HttpExceptionFilter()). Validate all DTOs with ValidationPipe: app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })). Audit OWASP Top 10: (1) Injection - all user inputs validated via DTOs + Zod; PDF variables sanitized via pdf-lib setText (safe); (2) Broken Auth - no auth system (guest checkout); (3) Sensitive Data Exposure - no card data touches backend (Stripe Elements only), orderToken is random 128-bit; (4) XML External Entities - N/A; (5) Broken Access Control - download endpoint enforces count/expiry; (6) Security Misconfiguration - helmet headers, CORS restricted, secrets in env; (7) XSS - frontend uses textContent not innerHTML for previews; (8) Insecure Deserialization - N/A; (9) Using Components with Known Vulnerabilities - run npm audit; (10) Insufficient Logging - add structured logging with NestJS Logger. Add Stripe idempotency keys to checkout session creation (idempotencyKey: orderToken). Verify webhook signature on every event (already implemented). Add HTML escaping for email templates (Handlebars auto-escapes by default, verify). Review storage signed URLs: verify expiry enforced, S3 bucket is private (no public read). Add input sanitization for storyVariables values (max length 500 chars per field to prevent abuse).",
@@ -826,7 +831,7 @@
         "expansionPrompt": "Break security hardening into: (1) Install @nestjs/throttler and helmet libraries; (2) Configure ThrottlerModule with 10 req/min limits; (3) Apply @Throttle() decorator to checkout endpoint and @UseGuards(ThrottlerGuard); (4) Create global HttpExceptionFilter with error sanitization; (5) Configure CORS with restricted origins and helmet security headers; (6) Implement OWASP Top 10 audit covering injection, auth, data exposure, XSS, deserialization, component vulnerabilities"
       },
       {
-        "id": 12,
+        "id": "12",
         "title": "End-to-End Testing, Deployment & Monitoring Setup",
         "description": "Create Playwright E2E test suite covering full purchase flow, set up production environment configuration, Sentry error monitoring, and deployment readiness checklist",
         "details": "Install @playwright/test@1.x in apps/web and apps/api (or monorepo root). Create tests/e2e/checkout.spec.ts: test('happy path: customize → pay → download', async ({ page }) => { navigate to /checkout, fill form with valid data, verify live preview updates, click Continue, enter email, Proceed to Payment, fill Stripe test card 4242 4242 4242 4242, submit, wait for redirect to /order/:token, poll until status green, click download, verify PDF file downloaded (check downloads folder or response headers) }). Test('validation: empty required field blocks', () => { leave required field empty, click Continue, verify error message }). Test('declined card retry', () => { use card 4000 0000 0000 0002, verify inline error, retry with valid card, verify success }). Test('expired download link', () => { create order with expiresAt in past via direct DB insert or test helper, visit /order/:token, verify 'expired' message }). Install @sentry/node@7.x in backend, @sentry/nextjs@7.x in frontend. Initialize Sentry in main.ts (Sentry.init({ dsn, environment, beforeSend: filter PII })) and next.config.js. Add SENTRY_DSN env var. Create .env.production template with all required vars: DATABASE_URL, REDIS_URL, STRIPE_SECRET_KEY live mode, AWS_S3_BUCKET prod, RESEND_API_KEY, APP_BASE_URL prod domain, SENTRY_DSN. Document deployment steps: (1) provision PostgreSQL + Redis (managed services or Docker); (2) provision S3/R2 bucket, configure CORS + lifecycle policies; (3) run migrations in prod; (4) seed prod ebook(s); (5) configure Stripe live webhook endpoint; (6) deploy backend (NestJS) to VPS/Heroku/Railway/Render; (7) deploy frontend (Next.js) to Vercel; (8) smoke test live: real card purchase end-to-end. Set up uptime monitoring (UptimeRobot or Sentry Cron for /health endpoint). Add health check endpoint GET /health returning { status: 'ok', timestamp, version }. Configure Bull dashboard (optional, bull-board) for monitoring PDF queue. Document rollback plan and incident response (Stripe Dashboard for refunds, S3 bucket recovery, DB backups).",
@@ -922,14 +927,12 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T07:14:24.503Z",
+      "lastModified": "2026-06-12T07:29:59.117Z",
       "taskCount": 12,
-      "completedCount": 5,
+      "completedCount": 6,
       "tags": [
         "master"
-      ],
-      "created": "2026-06-12T07:14:40.413Z",
-      "description": "Tasks for master context"
+      ]
     }
   }
 }

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Order Receipt</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f4f7; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f7; padding: 24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border-radius: 8px; overflow: hidden;">
+            <tr>
+              <td style="background-color: #1f2937; padding: 24px 32px;">
+                <h1 style="margin: 0; color: #ffffff; font-size: 20px;">Thank you for your purchase!</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 32px;">
+                <p style="margin: 0 0 24px; color: #374151; font-size: 15px; line-height: 1.6;">
+                  Here is the receipt for your order. We're preparing your
+                  personalized copy of <strong>{{ebookTitle}}</strong> right now.
+                </p>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 24px;">
+                  <tr>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">Order ID</td>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #111827; font-size: 13px; text-align: right;">&hellip;{{orderIdShort}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">eBook</td>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #111827; font-size: 13px; text-align: right;">{{ebookTitle}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">Amount</td>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #111827; font-size: 13px; text-align: right;"><strong>{{amountFormatted}}</strong></td>
+                  </tr>
+                  {{#if cardLast4}}
+                  <tr>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">Payment method</td>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #111827; font-size: 13px; text-align: right;">Card ending in {{cardLast4}}</td>
+                  </tr>
+                  {{/if}}
+                  <tr>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 13px;">Purchase date</td>
+                    <td style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; color: #111827; font-size: 13px; text-align: right;">{{purchaseDate}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 16px 20px; color: #6b7280; font-size: 13px;">Email</td>
+                    <td style="padding: 16px 20px; color: #111827; font-size: 13px; text-align: right;">{{buyerEmail}}</td>
+                  </tr>
+                </table>
+
+                <p style="margin: 0 0 24px; color: #374151; font-size: 15px; line-height: 1.6;">
+                  Your personalized eBook is being generated. You'll receive a
+                  separate email with your download link shortly.
+                </p>
+
+                <p style="margin: 0; color: #374151; font-size: 15px; line-height: 1.6;">
+                  You can track your order status anytime:
+                  <a href="{{trackingUrl}}" style="color: #2563eb;">View order status</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 20px 32px; background-color: #f9fafb; border-top: 1px solid #e5e7eb;">
+                <p style="margin: 0; color: #9ca3af; font-size: 12px;">
+                  This receipt was sent to {{buyerEmail}}. If you didn't make
+                  this purchase, please contact support.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
