@@ -53,6 +53,23 @@ export class StorageService {
     }
   }
 
+  async download(key: string): Promise<Buffer> {
+    try {
+      const response = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!response.Body) {
+        throw new StorageException(`download of "${key}" returned empty body`);
+      }
+      return Buffer.from(await response.Body.transformToByteArray());
+    } catch (error) {
+      if (error instanceof S3ServiceException) {
+        throw new StorageException(`download of "${key}"`, error);
+      }
+      throw error;
+    }
+  }
+
   async getSignedUrl(key: string, expirySeconds: number): Promise<string> {
     try {
       return await getSignedUrl(

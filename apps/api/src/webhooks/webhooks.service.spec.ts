@@ -163,7 +163,11 @@ describe('WebhooksService', () => {
     it('enqueues a PDF generation job with the order id', async () => {
       await service.handleStripeEvent(rawBody, signature);
 
-      expect(pdfQueue.add).toHaveBeenCalledWith({ orderId: 'order-uuid' });
+      expect(pdfQueue.add).toHaveBeenCalledWith(
+        'generate-pdf',
+        { orderId: 'order-uuid' },
+        { attempts: 3, backoff: { type: 'exponential', delay: 5000 } },
+      );
     });
 
     it('triggers the receipt email', async () => {

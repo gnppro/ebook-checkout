@@ -12,4 +12,12 @@ export class EmailService {
     );
     return Promise.resolve();
   }
+
+  // Stub: real email delivery is implemented in a later task
+  sendDownloadReady(order: Order): Promise<void> {
+    this.logger.log(
+      `Download-ready email requested for order ${order.id} (${order.buyerEmail})`,
+    );
+    return Promise.resolve();
+  }
 }

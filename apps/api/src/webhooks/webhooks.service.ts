@@ -13,7 +13,11 @@ import Stripe from 'stripe';
 import { Order, OrderStatus } from '../common/entities/order.entity';
 import { EmailService } from '../email/email.service';
 import { STRIPE_CLIENT } from '../checkout/checkout.constants';
-import { PDF_GENERATION_QUEUE } from './webhooks.constants';
+import {
+  PDF_GENERATION_QUEUE,
+  PDF_GENERATION_JOB,
+  PDF_JOB_OPTIONS,
+} from './webhooks.constants';
 
 export interface WebhookAckResponse {
   received: boolean;
@@ -116,7 +120,11 @@ export class WebhooksService {
     this.logger.log(`Order ${order.id} confirmed, payment ${paymentIntent.id}`);
 
     try {
-      await this.pdfQueue.add({ orderId: order.id });
+      await this.pdfQueue.add(
+        PDF_GENERATION_JOB,
+        { orderId: order.id },
+        { ...PDF_JOB_OPTIONS },
+      );
     } catch (error) {
       this.logger.error(
         `Failed to enqueue PDF generation for order ${order.id}`,

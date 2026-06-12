@@ -96,6 +96,52 @@ describe('StorageService', () => {
     });
   });
 
+  describe('download', () => {
+    it('sends a GetObjectCommand and returns the body as a Buffer', async () => {
+      sendSpy.mockResolvedValue({
+        Body: {
+          transformToByteArray: jest
+            .fn()
+            .mockResolvedValue(new Uint8Array([1, 2, 3])),
+        },
+      });
+
+      const result = await service.download('ebooks/template.pdf');
+
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      const [[command]] = sendSpy.mock.calls as [[GetObjectCommand]];
+      expect(command).toBeInstanceOf(GetObjectCommand);
+      expect(command.input).toEqual({
+        Bucket: 'ebook-assets',
+        Key: 'ebooks/template.pdf',
+      });
+      expect(Buffer.isBuffer(result)).toBe(true);
+      expect(result).toEqual(Buffer.from([1, 2, 3]));
+    });
+
+    it('throws StorageException when the response body is empty', async () => {
+      sendSpy.mockResolvedValue({ Body: undefined });
+
+      await expect(
+        service.download('ebooks/template.pdf'),
+      ).rejects.toBeInstanceOf(StorageException);
+    });
+
+    it('wraps S3ServiceException in StorageException', async () => {
+      sendSpy.mockRejectedValue(
+        new S3ServiceException({
+          name: 'NoSuchKey',
+          $fault: 'client',
+          $metadata: {},
+        }),
+      );
+
+      await expect(
+        service.download('ebooks/template.pdf'),
+      ).rejects.toBeInstanceOf(StorageException);
+    });
+  });
+
   describe('getSignedUrl', () => {
     it('returns a signed URL for a GetObjectCommand with the given expiry', async () => {
       const signedUrl =

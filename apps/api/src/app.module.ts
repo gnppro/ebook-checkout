@@ -10,6 +10,7 @@ import { StorageModule } from './storage/storage.module';
 import { CheckoutModule } from './checkout/checkout.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { EmailModule } from './email/email.module';
+import { PdfModule } from './pdf/pdf.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { EmailModule } from './email/email.module';
     CheckoutModule,
     WebhooksModule,
     EmailModule,
+    PdfModule,
   ],
   controllers: [AppController],
   providers: [AppService],
