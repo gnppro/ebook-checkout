@@ -1,4 +1,4 @@
-import { buildZodSchema } from './zod-schema-builder';
+import { buildZodSchema, MAX_VARIABLE_LENGTH } from './zod-schema-builder';
 import { EbookVariable } from '../entities/ebook.entity';
 
 describe('buildZodSchema', () => {
@@ -196,6 +196,41 @@ describe('buildZodSchema', () => {
       city: 'New York',
     });
     expect(result.success).toBe(true);
+  });
+
+  it('caps values at MAX_VARIABLE_LENGTH when no maxLength is configured', () => {
+    const schema = buildZodSchema([
+      {
+        key: 'note',
+        label: 'Note',
+        placeholder: '',
+        type: 'text',
+        required: true,
+      },
+    ]);
+    expect(
+      schema.safeParse({ note: 'A'.repeat(MAX_VARIABLE_LENGTH) }).success,
+    ).toBe(true);
+    expect(
+      schema.safeParse({ note: 'A'.repeat(MAX_VARIABLE_LENGTH + 1) }).success,
+    ).toBe(false);
+  });
+
+  it('clamps configured maxLength values above the hard cap', () => {
+    const schema = buildZodSchema([
+      {
+        key: 'note',
+        label: 'Note',
+        placeholder: '',
+        type: 'text',
+        required: true,
+        maxLength: 10_000,
+      },
+    ]);
+    const result = schema.safeParse({
+      note: 'A'.repeat(MAX_VARIABLE_LENGTH + 1),
+    });
+    expect(result.success).toBe(false);
   });
 
   it('applies minLength to optional variables when a value is provided', () => {

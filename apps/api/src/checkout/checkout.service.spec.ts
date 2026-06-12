@@ -75,11 +75,23 @@ describe('CheckoutService', () => {
   it('creates a payment intent with the ebook price and metadata', async () => {
     await service.createSession(dto);
 
-    expect(stripe.paymentIntents.create).toHaveBeenCalledWith({
-      amount: 1999,
-      currency: 'usd',
-      receipt_email: 'buyer@example.com',
-      metadata: { ebookId: ebook.id },
+    expect(stripe.paymentIntents.create).toHaveBeenCalledWith(
+      {
+        amount: 1999,
+        currency: 'usd',
+        receipt_email: 'buyer@example.com',
+        metadata: { ebookId: ebook.id },
+      },
+      { idempotencyKey: expect.any(String) as string },
+    );
+  });
+
+  it('uses the orderToken as the Stripe idempotency key', async () => {
+    const response = await service.createSession(dto);
+
+    const calls = stripe.paymentIntents.create.mock.calls as unknown[][];
+    expect(calls[0][1]).toEqual({
+      idempotencyKey: response.orderToken,
     });
   });
 

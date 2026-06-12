@@ -776,7 +776,7 @@
           "7",
           "9"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -784,9 +784,10 @@
             "description": "Install @nestjs/throttler@5.x and helmet@7.x npm packages, then configure ThrottlerModule in AppModule with 60-second TTL and 10 requests per minute limit as the default rate limiting policy.",
             "dependencies": [],
             "details": "Run 'npm install @nestjs/throttler@5.x helmet@7.x'. Import ThrottlerModule in AppModule using ThrottlerModule.forRoot({ ttl: 60000, limit: 10 }). This establishes the baseline rate limiting configuration that will be applied globally and overridden per-endpoint as needed. Verify module loads without errors in app startup.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Verify npm packages installed at correct versions. Test AppModule loads without errors. Check ThrottlerModule is registered in imports array.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:06.746Z"
           },
           {
             "id": 2,
@@ -796,9 +797,10 @@
               1
             ],
             "details": "In CheckoutController, add @UseGuards(ThrottlerGuard) class decorator and @Throttle(10, 60000) method decorator on createSession() to override the global limit to 10 req/min. This ensures the sensitive checkout endpoint has explicit rate limiting protection. Guard must be imported from @nestjs/throttler and applied correctly to leverage per-IP tracking.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: make 10 successful POST requests to /checkout/session within 1 minute, verify all return 200. Send 11th request and verify 429 Too Many Requests response. Test IP-based isolation by simulating requests from different IPs.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:12.842Z"
           },
           {
             "id": 3,
@@ -806,9 +808,10 @@
             "description": "Implement src/common/filters/http-exception.filter.ts that catches all exceptions, logs them, and returns sanitized error responses without exposing stack traces or internal details to clients.",
             "dependencies": [],
             "details": "Create @Catch() filter extending ExceptionFilter. Implement catch() method to: (1) log exception to console using NestJS Logger (future: integrate Sentry); (2) check if exception is HttpException or generic Error; (3) for 5xx errors, return generic 'Internal server error' without stack trace; (4) for 4xx errors, return exception message with statusCode; (5) never expose internal implementation details or database errors. Validate no sensitive data leaks in response bodies.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: throw HttpException(400, 'Bad Request'), verify filter returns 400 with message. Throw generic Error, verify filter returns 500 with generic 'Internal server error'. Verify stack trace never appears in response. Mock NestJS Logger and verify log called.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:19.298Z"
           },
           {
             "id": 4,
@@ -818,9 +821,10 @@
               1
             ],
             "details": "In main.ts: call app.enableCors({ origin: process.env.FRONTEND_URL, credentials: true }) to allow requests only from frontend domain; call app.use(helmet()) to set security headers (X-Frame-Options, X-Content-Type-Options, Strict-Transport-Security, etc.); add middleware to redirect HTTP to HTTPS in production or include note on reverse proxy HTTPS enforcement. Verify environment variable is properly validated and CORS rejects requests from disallowed origins.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Test CORS: send request from allowed origin, verify 200. Send request from disallowed origin, verify 403/CORS error. Test helmet headers present in all responses (X-Frame-Options, Content-Security-Policy, etc.). Test HTTPS redirect in production mode.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:26.104Z"
           },
           {
             "id": 5,
@@ -828,9 +832,10 @@
             "description": "Configure ValidationPipe globally to validate all DTOs with whitelist/forbid-nonwhitelisted flags, and add storyVariables field sanitization (max 500 chars per field) to prevent abuse.",
             "dependencies": [],
             "details": "In main.ts: app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })). This rejects any unknown fields and transforms/validates all inputs against DTO schemas using class-validator decorators. For storyVariables in checkout DTOs, add @MaxLength(500) decorator per variable field to enforce maximum length and prevent payload abuse. Ensure all user input validation flows through DTOs.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: POST /checkout/session with extra unknown field 'foo', verify 400 'property should not exist'. POST with valid fields, verify 200. Test storyVariables field exceeds 500 chars, verify 400. Test all DTOs have proper validation decorators applied.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:32.665Z"
           },
           {
             "id": 6,
@@ -842,14 +847,16 @@
               5
             ],
             "details": "(1) Injection - verify all DTOs validate user inputs + Zod schema validation; PDF setText() is safe (pdf-lib handles escaping). (2) Broken Auth - confirm no auth system (guest checkout OK). (3) Sensitive Data Exposure - verify no card data touches backend (Stripe Elements only), orderToken is random 128-bit, stack traces not leaked. (4) XSS - confirm frontend uses textContent not innerHTML. (5) Broken Access Control - verify download endpoint enforces count/expiry. (6) Misconfiguration - helmet headers, CORS restricted, secrets in .env. (7) Deserialization - N/A. (8) Known Vulnerabilities - run 'npm audit' and document findings. (9) Idempotency - add idempotencyKey: orderToken to Stripe checkout session creation. (10) Logging - use NestJS Logger for structured logging. Verify Handlebars auto-escapes HTML, S3 bucket is private, signed URLs have expiry.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Run 'npm audit' and verify no high/critical vulnerabilities (document low/medium). Unit test Stripe idempotency keys are included in session creation. Unit test webhook signature verification rejects invalid signatures. Review and document all security controls for each OWASP category. Manual code review of error messages, logging, and data handling.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:33:38.621Z"
           }
         ],
         "complexity": 7,
         "recommendedSubtasks": 6,
-        "expansionPrompt": "Break security hardening into: (1) Install @nestjs/throttler and helmet libraries; (2) Configure ThrottlerModule with 10 req/min limits; (3) Apply @Throttle() decorator to checkout endpoint and @UseGuards(ThrottlerGuard); (4) Create global HttpExceptionFilter with error sanitization; (5) Configure CORS with restricted origins and helmet security headers; (6) Implement OWASP Top 10 audit covering injection, auth, data exposure, XSS, deserialization, component vulnerabilities"
+        "expansionPrompt": "Break security hardening into: (1) Install @nestjs/throttler and helmet libraries; (2) Configure ThrottlerModule with 10 req/min limits; (3) Apply @Throttle() decorator to checkout endpoint and @UseGuards(ThrottlerGuard); (4) Create global HttpExceptionFilter with error sanitization; (5) Configure CORS with restricted origins and helmet security headers; (6) Implement OWASP Top 10 audit covering injection, auth, data exposure, XSS, deserialization, component vulnerabilities",
+        "updatedAt": "2026-06-12T08:33:38.621Z"
       },
       {
         "id": "12",
@@ -948,9 +955,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T08:21:47.432Z",
+      "lastModified": "2026-06-12T08:33:38.622Z",
       "taskCount": 12,
-      "completedCount": 10,
+      "completedCount": 11,
       "tags": [
         "master"
       ]

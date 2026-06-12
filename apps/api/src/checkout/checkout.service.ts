@@ -63,14 +63,19 @@ export class CheckoutService {
       });
     }
 
-    const paymentIntent = await this.stripe.paymentIntents.create({
-      amount: ebook.priceInCents,
-      currency: ebook.currency,
-      receipt_email: dto.buyerEmail,
-      metadata: { ebookId: ebook.id },
-    });
-
     const orderToken = crypto.randomBytes(16).toString('hex');
+
+    const paymentIntent = await this.stripe.paymentIntents.create(
+      {
+        amount: ebook.priceInCents,
+        currency: ebook.currency,
+        receipt_email: dto.buyerEmail,
+        metadata: { ebookId: ebook.id },
+      },
+      // Idempotency key prevents duplicate PaymentIntents if the request
+      // is retried (e.g. network timeout between Stripe and us).
+      { idempotencyKey: orderToken },
+    );
 
     const order = this.orderRepository.create({
       orderToken,
