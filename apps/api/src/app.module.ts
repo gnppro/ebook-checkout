@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BullModule } from '@nestjs/bull';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { dataSourceOptions } from './database/data-source';
 import { StorageModule } from './storage/storage.module';
+import { CheckoutModule } from './checkout/checkout.module';
 
 @Module({
   imports: [
@@ -23,7 +25,9 @@ import { StorageModule } from './storage/storage.module';
         },
       }),
     }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
     StorageModule,
+    CheckoutModule,
   ],
   controllers: [AppController],
   providers: [AppService],

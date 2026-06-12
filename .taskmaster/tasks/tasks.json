@@ -160,7 +160,7 @@
         "dependencies": [
           "1"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -213,7 +213,7 @@
               2,
               4
             ],
-            "details": "Implement logic: (1) Load Ebook by ebookId or throw NotFoundException; (2) Validate storyVariables keys match ebook.variables using buildZodSchema, throw BadRequestException with field errors if invalid; (3) Call stripe.paymentIntents.create({ amount: ebook.priceInCents, currency: ebook.currency, metadata: { ebookId } }); (4) Generate orderToken = crypto.randomBytes(16).toString('hex'); (5) Create and save Order with status PENDING_PAYMENT; (6) Store CheckoutSession in Redis with key 'checkout:<sessionId>' and 3600s TTL; (7) Return { sessionId, clientSecret, orderToken, amountTotal, currency }.",
+            "details": "Implement logic: (1) Load Ebook by ebookId or throw NotFoundException; (2) Validate storyVariables keys match ebook.variables using buildZodSchema, throw BadRequestException with field errors if invalid; (3) Call stripe.paymentIntents.create({ amount: ebook.priceInCents, currency: ebook.currency, metadata: { ebookId } }); (4) Generate orderToken = crypto.randomBytes(16).toString('hex'); (5) Create and save Order with status PENDING_PAYMENT; (6) Store CheckoutSession in Redis with key 'checkout:<sessionId>' and 3600s TTL; (7) Return { sessionId, clientSecret, orderToken, amountTotal, currency }.\n<info added on 2026-06-12T06:33:36.237Z>\nBased on analyzing the codebase and the implementation details provided in the user request, here is the new information to append:\n\n**Implementation completed.** CheckoutService.createSession() created in apps/api/src/checkout/checkout.service.ts. Ebook loaded with isActive=true filter; throws NotFoundException if not found. Story variables validated using buildZodSchema from apps/api/src/common/utils/zod-schema-builder.ts (strict object mode rejects unknown keys); validation errors thrown as BadRequestException with field-level details. Stripe PaymentIntent created with receipt_email and ebookId in metadata. orderToken generated as 32-character hex string (crypto.randomBytes(16).toString('hex')). Order entity persisted with PENDING_PAYMENT status. CheckoutSession JSON stored in Redis at key pattern checkout:<paymentIntentId> with TTL 3600 seconds. Stripe client injected via STRIPE_CLIENT provider token (factory reads ConfigService). Redis client injected via REDIS_CLIENT provider token (ioredis instance from ConfigService). Rate limiting configured via ThrottlerModule.forRoot() in AppModule and @Throttle(10, 60) decorator on CheckoutController endpoint. Global ValidationPipe with whitelist and transform options registered in main.ts. All 25 unit tests passing. ESLint and nest build both pass without errors.\n</info added on 2026-06-12T06:33:36.237Z>",
             "status": "pending",
             "testStrategy": "Unit test with mocked Ebook (mock repo returns sample ebook), mocked Stripe (returns { id, client_secret }). Verify Order created with PENDING_PAYMENT status, Redis SET called with correct TTL, response shape matches expected object with all fields. Test error cases: ebook not found, invalid variables, Stripe error.",
             "parentId": "undefined"
@@ -235,7 +235,8 @@
         ],
         "complexity": 7,
         "recommendedSubtasks": 6,
-        "expansionPrompt": "Breakdown checkout endpoint into: (1) Install Stripe SDK and validation libraries; (2) Create CheckoutService with Stripe client setup; (3) Create CreateCheckoutSessionDto with class-validator decorators; (4) Implement Zod schema builder utility for dynamic variable validation; (5) Implement createSession() logic with Order persistence and Redis storage; (6) Add rate limiting guard and controller endpoint with comprehensive testing"
+        "expansionPrompt": "Breakdown checkout endpoint into: (1) Install Stripe SDK and validation libraries; (2) Create CheckoutService with Stripe client setup; (3) Create CreateCheckoutSessionDto with class-validator decorators; (4) Implement Zod schema builder utility for dynamic variable validation; (5) Implement createSession() logic with Order persistence and Redis storage; (6) Add rate limiting guard and controller endpoint with comprehensive testing",
+        "updatedAt": "2026-06-12T06:33:47.316Z"
       },
       {
         "id": "4",
@@ -903,9 +904,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T06:11:46.247Z",
+      "lastModified": "2026-06-12T06:33:47.316Z",
       "taskCount": 12,
-      "completedCount": 2,
+      "completedCount": 3,
       "tags": [
         "master"
       ]
