@@ -623,7 +623,7 @@
           "3",
           "8"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -631,9 +631,10 @@
             "description": "Install react-hook-form@7.x, zod@3.x, @stripe/react-stripe-js, @stripe/stripe-js, tailwindcss@4.x, and @radix-ui/react-* packages. Configure Tailwind CSS and add required environment variables (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE_URL). Set up shadcn/ui components via CLI.",
             "dependencies": [],
             "details": "Run npm install for all dependencies in apps/web. Configure tailwind.config.ts with theme and plugins. Add environment variables to .env.local. Use npx shadcn@latest add to install button, input, textarea, form, alert, and card components. Verify all packages are correctly installed and imports work.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Verify all packages appear in package.json with correct versions. Test importing components in a test file to ensure no module errors. Check environment variables are accessible via process.env.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:01:37.358Z"
           },
           {
             "id": 2,
@@ -643,9 +644,10 @@
               1
             ],
             "details": "Implement state machine with currentStep (number 1-3) as the main state. Create state setters for step transitions, storyVariables object updates, buyerEmail string, clientSecret string, and orderToken string. Add a helper function to navigate between steps. Structure the page to conditionally render <Step1 />, <Step2 />, or <Step3 /> based on currentStep value. Include loading state for async operations.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: Render CheckoutPage, verify step 1 renders initially. Simulate step transition, verify correct step component renders. Test state updates when step changes. Mock async operations and verify loading states display correctly.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:02:33.280Z"
           },
           {
             "id": 3,
@@ -655,9 +657,10 @@
               2
             ],
             "details": "Fetch ebook from API using ebookId. Copy buildZodSchema utility from backend to frontend lib. Use useForm with zodResolver for validation. Render form fields dynamically via ebook.variables.map() - use shadcn Input for text, Textarea for long text, Select for enums. Add FormLabel and FormMessage for each field. Implement live preview using form.watch() to capture real-time field values. Use simple string interpolation to replace {{key}} placeholders in story excerpt. On desktop: preview in right sidebar (w-1/3), on mobile: collapsible Accordion below form. Submit valid form → onNext() → setStep(2).",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test (React Testing Library): Render Step1 with mock ebook, verify form fields render matching variables array. Type into text field, verify live preview updates in real-time. Submit with invalid data, verify error messages display. Submit with valid data, verify onNext callback fires and step advances. Test form.watch() updates preview on each keystroke.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:03:32.696Z"
           },
           {
             "id": 4,
@@ -667,9 +670,10 @@
               3
             ],
             "details": "Create OrderReview component receiving ebook, storyVariables, and total price as props. Use Next/Image for cover with proper dimensions. Display story variables in a formatted list (key: value). Add email input using shadcn Input with z.string().email() validation via React Hook Form. Include 'Edit' button calling onEdit() → setStep(1). Add 'Proceed to Payment' button calling handleProceedToPayment() which POSTs to /checkout/session with { ebookId, storyVariables, buyerEmail }. On success: store clientSecret and orderToken in state, setStep(3). Add error handling with Alert component.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: Render Step2 with mock ebook and variables, verify cover image renders. Verify email input with invalid email shows error. Submit valid email, verify API call to /checkout/session. Mock API response with clientSecret, verify state updated. Test Edit button navigates back to Step1. Test error response shows Alert with error message.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:04:04.284Z"
           },
           {
             "id": 5,
@@ -679,14 +683,16 @@
               4
             ],
             "details": "Create StripePaymentStep component. Load Stripe with loadStripe(NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY). Wrap PaymentElement in <Elements stripe={loadStripe(pubKey)} options={{ clientSecret }}>. Add submit button using shadcn Button with loading state and disabled during submission. On submit: call stripe.confirmPayment({ redirect: 'if_required', return_url: `${window.location.origin}/order/${orderToken}` }). On success: navigate to /order/[orderToken]. On error: display shadcn Alert (destructive variant) with error.message. Add loading spinners via shadcn Skeleton or Spinner component. Disable all interactive elements during payment processing.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test: Mock Stripe loadStripe and confirmPayment. Render Step3 with mock clientSecret, verify Elements wrapper renders. Simulate successful payment, verify navigation to /order/[orderToken]. Simulate payment error, verify Alert displays error message. Test button disabled state during payment processing. E2E test: Use Stripe test cards to verify real payment flow (if applicable in testing environment).",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T08:06:09.201Z"
           }
         ],
         "complexity": 7,
         "recommendedSubtasks": 5,
-        "expansionPrompt": "Break frontend checkout into: (1) Install React Hook Form, Zod, @stripe/react-stripe-js, shadcn/ui dependencies; (2) Create 3-step wizard state machine with useState for step, variables, email, Stripe data; (3) Implement Step 1 with dynamic form fields matching ebook variables and live preview panel; (4) Implement Step 2 with order review, email input, and order summary; (5) Implement Step 3 with Stripe Elements payment and success/error handling with navigation"
+        "expansionPrompt": "Break frontend checkout into: (1) Install React Hook Form, Zod, @stripe/react-stripe-js, shadcn/ui dependencies; (2) Create 3-step wizard state machine with useState for step, variables, email, Stripe data; (3) Implement Step 1 with dynamic form fields matching ebook variables and live preview panel; (4) Implement Step 2 with order review, email input, and order summary; (5) Implement Step 3 with Stripe Elements payment and success/error handling with navigation",
+        "updatedAt": "2026-06-12T08:06:09.201Z"
       },
       {
         "id": "10",
@@ -937,9 +943,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T07:53:20.096Z",
+      "lastModified": "2026-06-12T08:06:09.202Z",
       "taskCount": 12,
-      "completedCount": 8,
+      "completedCount": 9,
       "tags": [
         "master"
       ]
