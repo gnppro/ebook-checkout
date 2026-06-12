@@ -40,6 +40,7 @@ export class Order {
   @Column({ type: 'jsonb', default: () => "'{}'" })
   storyVariables: Record<string, string>;
 
+  @Index({ unique: true })
   @Column()
   stripePaymentIntentId: string;
 

@@ -488,7 +488,7 @@
         "dependencies": [
           "5"
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -496,9 +496,10 @@
             "description": "Implement OrdersService class with async getOrderByToken(orderToken) method that loads Order with joined Ebook, validates expiry, throws NotFoundException for invalid/expired orders, and returns order data for DTO construction",
             "dependencies": [],
             "details": "Create src/orders/orders.service.ts. Implement getOrderByToken(orderToken): query Order with leftJoinAndSelect Ebook, check if not found throw NotFoundException, validate order.pdfSignedUrlExpiresAt > now, return order entity. Add helper method to check expiry. Mock Order repository in tests with various states (pending, ready, expired).",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test getOrderByToken(): mock TypeORM repository, test missing order throws NotFoundException, test expired order throws NotFoundException with 'Order not found or expired' message, test valid order returns entity with ebook relation.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:46:24.739Z"
           },
           {
             "id": 2,
@@ -508,9 +509,10 @@
               1
             ],
             "details": "Create src/orders/dto/order.dto.ts with fields: status, ebookTitle, ebookCoverUrl, amountTotal, currency, buyerEmail (masked), pdfSignedUrl (conditional), downloadCount, maxDownloads, pdfSignedUrlExpiresAt. Create src/orders/utils/mask-email.ts with maskEmail(email: string) returning pattern like 'abc***@domain.com'. Transform order entity to DTO in service with conditional pdfSignedUrl assignment.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test maskEmail(): test 'john.doe@example.com' returns 'joh***@example.com', test edge cases (short emails, no domain). Unit test OrderDto transformation: test PDF_READY status includes pdfSignedUrl, test PENDING_PAYMENT status has null pdfSignedUrl.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:46:24.749Z"
           },
           {
             "id": 3,
@@ -520,9 +522,10 @@
               2
             ],
             "details": "Create src/orders/orders.controller.ts with @Controller('orders'). Implement @Get(':orderToken') that calls OrdersService.getOrderByToken(orderToken), catches NotFoundException and returns 404 response. Return 200 with OrderDto containing masked email and conditional PDF URL. Add proper HTTP status decorators and error responses.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test GET /orders/:orderToken: test valid token returns 200 with OrderDto shape, test invalid token returns 404, test expired token returns 404. E2E test: POST to create order, then GET /orders/:orderToken verifies correct DTO structure with masked email.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:46:24.758Z"
           },
           {
             "id": 4,
@@ -532,14 +535,16 @@
               3
             ],
             "details": "In OrdersService: implement async initiateDownload(orderToken): load Order, validate status/count/expiry (throw ForbiddenException with specific message if failed), increment downloadCount, save, return pdfSignedUrl. In OrdersController: implement @Get('download/:orderToken') calling initiateDownload, return 302 redirect to pdfSignedUrl. Add ForbiddenException handler returning 403 with { message: 'Download limit reached' | 'Link expired' }. Add database indexes: Order.orderToken UNIQUE, Order.stripePaymentIntentId UNIQUE.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "Unit test initiateDownload(): test valid order increments downloadCount, returns URL; test exceeded limit throws ForbiddenException('Download limit reached'); test expired link throws ForbiddenException('Link expired'); test non-PDF_READY status throws ForbiddenException. E2E test: verify 302 redirect, verify download count increments, verify subsequent calls fail after max reached.",
-            "parentId": "undefined"
+            "parentId": "undefined",
+            "updatedAt": "2026-06-12T07:46:24.766Z"
           }
         ],
         "complexity": 5,
         "recommendedSubtasks": 4,
-        "expansionPrompt": "Decompose order endpoints into: (1) Create OrdersService with getOrderByToken() method including expiry validation; (2) Implement email masking utility; (3) Create OrderDto with conditional PDF URL exposure; (4) Create OrdersController with GET /orders/:orderToken and GET /download/:orderToken endpoints with redirect/error handling; (5) Implement download count enforcement and comprehensive E2E testing"
+        "expansionPrompt": "Decompose order endpoints into: (1) Create OrdersService with getOrderByToken() method including expiry validation; (2) Implement email masking utility; (3) Create OrderDto with conditional PDF URL exposure; (4) Create OrdersController with GET /orders/:orderToken and GET /download/:orderToken endpoints with redirect/error handling; (5) Implement download count enforcement and comprehensive E2E testing",
+        "updatedAt": "2026-06-12T07:46:24.766Z"
       },
       {
         "id": "8",
@@ -927,9 +932,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-06-12T07:29:59.117Z",
+      "lastModified": "2026-06-12T07:46:24.766Z",
       "taskCount": 12,
-      "completedCount": 6,
+      "completedCount": 7,
       "tags": [
         "master"
       ]

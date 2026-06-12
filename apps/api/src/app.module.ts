@@ -11,6 +11,7 @@ import { CheckoutModule } from './checkout/checkout.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { EmailModule } from './email/email.module';
 import { PdfModule } from './pdf/pdf.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PdfModule } from './pdf/pdf.module';
     WebhooksModule,
     EmailModule,
     PdfModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
