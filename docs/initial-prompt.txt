@@ -1,0 +1,1 @@
+Using ./.taskmaster/templates/example_prd.txt create a prd.md file in ./.taskmaster/docs/prd.md consult docs/prd-prompt.md to know all project details

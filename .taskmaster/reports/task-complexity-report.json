@@ -1,0 +1,109 @@
+{
+	"meta": {
+		"generatedAt": "2026-06-12T05:17:03.451Z",
+		"tasksAnalyzed": 12,
+		"totalTasks": 12,
+		"analysisCount": 12,
+		"thresholdScore": 5,
+		"projectName": "Task Master",
+		"usedResearch": true
+	},
+	"complexityAnalysis": [
+		{
+			"taskId": 1,
+			"taskTitle": "Backend Infrastructure & Database Setup",
+			"complexityScore": 6,
+			"recommendedSubtasks": 5,
+			"expansionPrompt": "Break down database infrastructure setup into: (1) Install and configure TypeORM with PostgreSQL driver; (2) Create Order and Ebook entities with all required fields and validations; (3) Set up Docker Compose with PostgreSQL 16 and Redis 7 services; (4) Generate and test initial migrations; (5) Create and verify ebook seed script with test data",
+			"reasoning": "Moderate complexity: straightforward dependency installation and entity definition, but requires careful schema design with multiple field types (UUID, JSONB, enums, timestamps), establishing correct relationships, and testing the full migration/seed pipeline. Docker Compose setup is standard. Main challenges: ensuring all fields match PRD spec, validating JSONB structure for variables, and testing seed data persistence."
+		},
+		{
+			"taskId": 2,
+			"taskTitle": "S3/R2 Storage Service Integration",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Decompose storage service into: (1) Install @aws-sdk/client-s3 and presigner dependencies; (2) Create StorageService with S3Client initialization from env config; (3) Implement upload() method with error handling; (4) Implement getSignedUrl() method and integration tests with mocked S3",
+			"reasoning": "Moderate complexity: AWS SDK is well-documented and straightforward to integrate. Main tasks are wrapping the SDK in a service, handling configuration, and mocking for tests. No complex business logic. Depends on Task 1 for database context but can be built independently."
+		},
+		{
+			"taskId": 3,
+			"taskTitle": "Stripe Payment Integration & Checkout Session Endpoint",
+			"complexityScore": 7,
+			"recommendedSubtasks": 6,
+			"expansionPrompt": "Breakdown checkout endpoint into: (1) Install Stripe SDK and validation libraries; (2) Create CheckoutService with Stripe client setup; (3) Create CreateCheckoutSessionDto with class-validator decorators; (4) Implement Zod schema builder utility for dynamic variable validation; (5) Implement createSession() logic with Order persistence and Redis storage; (6) Add rate limiting guard and controller endpoint with comprehensive testing",
+			"reasoning": "Moderate-to-high complexity: requires integrating multiple systems (Stripe, database, Redis, validation), implementing custom validation with Zod, and managing state across layers. Main challenges: validating storyVariables against Ebook schema dynamically, ensuring idempotency, rate limiting setup, and comprehensive E2E testing across Stripe test mode and local Redis. Depends on Task 1 for Order/Ebook entities."
+		},
+		{
+			"taskId": 4,
+			"taskTitle": "Stripe Webhook Handler & Payment Confirmation",
+			"complexityScore": 6,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Break webhook handler into: (1) Configure express raw middleware for webhook signature verification; (2) Create WebhooksService with stripe.webhooks.constructEvent validation; (3) Implement payment_intent.succeeded handler with Order status updates and Bull queue job enqueuing; (4) Add idempotency checks and comprehensive error handling with test suite",
+			"reasoning": "Moderate complexity: webhook signature verification is standard Stripe practice. Main challenges are handling payment_intent.succeeded event correctly, implementing idempotency to avoid duplicate processing, ensuring proper Order status transitions, and queue integration. Depends on Task 3 for Stripe setup and requires Task 5 for PDF queue integration."
+		},
+		{
+			"taskId": 5,
+			"taskTitle": "PDF Personalization Service & Bull Worker",
+			"complexityScore": 8,
+			"recommendedSubtasks": 6,
+			"expansionPrompt": "Decompose PDF processing into: (1) Install pdf-lib and Bull queue dependencies; (2) Create PdfVariablesService for merging order and system variables; (3) Implement PdfService.injectVariables() with pdf-lib form field replacement; (4) Create pdf.processor.ts with @Processor decorator and job handler; (5) Implement full PDF pipeline (S3 download → inject → upload → URL generation → Order update); (6) Add retry logic with exponential backoff and error handling",
+			"reasoning": "High complexity: combines multiple concerns (PDF manipulation, async job processing, S3 integration, state management). Main challenges: correctly manipulating PDFs with form fields using pdf-lib, orchestrating multi-step async pipeline with proper error recovery, implementing Bull retries with exponential backoff, and testing end-to-end PDF generation. Depends on Tasks 2, 4 and requires StorageService.download() method."
+		},
+		{
+			"taskId": 6,
+			"taskTitle": "Email Service & Notification Templates",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Break email service into: (1) Install Resend SDK and Handlebars; (2) Create EmailService with Resend client initialization; (3) Create receipt.hbs template with order summary formatting; (4) Create download-ready.hbs template with personalized greeting and CTA; (5) Implement sendReceipt() and sendDownloadReady() methods with error handling and idempotency",
+			"reasoning": "Moderate complexity: email service integration is straightforward, but requires careful template design and data formatting. Main challenges are ensuring proper email formatting for multiple clients, handling Resend API errors gracefully without blocking order flow, and testing email delivery. Depends on Tasks 4 and 5 for order/charge context. Resend API is simple to integrate compared to SMTP."
+		},
+		{
+			"taskId": 7,
+			"taskTitle": "Order Retrieval & Download Endpoints",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Decompose order endpoints into: (1) Create OrdersService with getOrderByToken() method including expiry validation; (2) Implement email masking utility; (3) Create OrderDto with conditional PDF URL exposure; (4) Create OrdersController with GET /orders/:orderToken and GET /download/:orderToken endpoints with redirect/error handling; (5) Implement download count enforcement and comprehensive E2E testing",
+			"reasoning": "Moderate complexity: straightforward CRUD-like operations with specific business logic constraints (download limits, URL expiry enforcement). Main challenges are correctly implementing authorization logic (count/expiry checks), returning appropriate error messages, and testing all edge cases (expired links, exceeded limits, invalid tokens). Depends on Task 5 for PDF URL generation."
+		},
+		{
+			"taskId": 8,
+			"taskTitle": "Ebooks API Endpoint & Dynamic Form Schema Generation",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Break ebook endpoint into: (1) Create EbooksService with getEbook() supporting both UUID and slug lookups; (2) Implement buildZodSchema() utility for dynamic validation schema generation from EbookVariable[]; (3) Create EbooksController GET /ebooks/:slugOrId endpoint; (4) Add comprehensive unit tests for schema validation (required fields, min/max length, patterns, optional fields)",
+			"reasoning": "Moderate complexity: mostly straightforward - simple CRUD read operation, database lookup by two fields, and Zod schema builder utility. Main challenge is correctly implementing buildZodSchema() to handle all EbookVariable configurations (required, min/max length, regex patterns) and thorough testing. Depends on Task 1 for Ebook entity. Schema builder is reusable across backend and frontend."
+		},
+		{
+			"taskId": 9,
+			"taskTitle": "Frontend Checkout Wizard - Story Customization & Payment Flow",
+			"complexityScore": 7,
+			"recommendedSubtasks": 5,
+			"expansionPrompt": "Break frontend checkout into: (1) Install React Hook Form, Zod, @stripe/react-stripe-js, shadcn/ui dependencies; (2) Create 3-step wizard state machine with useState for step, variables, email, Stripe data; (3) Implement Step 1 with dynamic form fields matching ebook variables and live preview panel; (4) Implement Step 2 with order review, email input, and order summary; (5) Implement Step 3 with Stripe Elements payment and success/error handling with navigation",
+			"reasoning": "Moderate-to-high complexity: multi-step form with state management across steps, integrating React Hook Form with Zod validation, Stripe Elements integration, live preview functionality, and responsive design. Main challenges: managing form state across wizard steps, real-time preview updates using form.watch(), Stripe payment flow with proper error handling, and mobile-responsive layout. Frontend is independent but depends on Task 8 for Ebook API and Task 3 for Checkout endpoint. Requires careful UI/UX for multi-step wizard."
+		},
+		{
+			"taskId": 10,
+			"taskTitle": "Frontend Order Tracking & Download Page",
+			"complexityScore": 6,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Decompose order tracking into: (1) Create /order/[orderToken]/page.tsx with polling logic (setInterval + cleanup); (2) Implement status badge component with conditional rendering based on order status; (3) Create download button with permission enforcement and download trigger; (4) Implement loading skeleton, error states, and responsive design; (5) Add comprehensive unit tests for polling behavior, status transitions, and error handling",
+			"reasoning": "Moderate complexity: main challenges are implementing polling correctly with proper cleanup, managing multiple order states, conditional rendering, and ensuring robust error handling. Uses Next.js dynamic routes and client-side data fetching. Main technical concern is polling frequency (5s) and handling component unmount. Depends on Task 7 for Order API endpoint and Task 9 for preceding checkout flow."
+		},
+		{
+			"taskId": 11,
+			"taskTitle": "Security Hardening, Rate Limiting & Error Handling",
+			"complexityScore": 7,
+			"recommendedSubtasks": 6,
+			"expansionPrompt": "Break security hardening into: (1) Install @nestjs/throttler and helmet libraries; (2) Configure ThrottlerModule with 10 req/min limits; (3) Apply @Throttle() decorator to checkout endpoint and @UseGuards(ThrottlerGuard); (4) Create global HttpExceptionFilter with error sanitization; (5) Configure CORS with restricted origins and helmet security headers; (6) Implement OWASP Top 10 audit covering injection, auth, data exposure, XSS, deserialization, component vulnerabilities",
+			"reasoning": "Moderate-to-high complexity: requires understanding multiple security concerns and NestJS patterns. Main challenges are: correctly configuring rate limiting per IP, implementing comprehensive exception filter without breaking existing error handling, auditing all 10 OWASP categories with actual fixes, validating no sensitive data leaks (stack traces, internal errors), and testing all security measures. Depends on Tasks 3, 4, 7, 9 for endpoints to protect. Testing requires creating malformed requests and validating responses."
+		},
+		{
+			"taskId": 12,
+			"taskTitle": "End-to-End Testing, Deployment & Monitoring Setup",
+			"complexityScore": 8,
+			"recommendedSubtasks": 7,
+			"expansionPrompt": "Decompose E2E testing and deployment into: (1) Install @playwright/test in monorepo root; (2) Create tests/e2e/checkout.spec.ts with happy path test (form fill → payment → download); (3) Add validation error tests and payment failure tests; (4) Install Sentry SDK in backend and frontend with proper initialization; (5) Create .env.production template with all required environment variables; (6) Document deployment steps (DB provision, S3 setup, migrations, webhook config, deploy to Vercel/Railway); (7) Set up health check endpoint and monitoring infrastructure",
+			"reasoning": "High complexity: this is the final validation layer requiring E2E test coverage across all systems, production environment preparation, and monitoring setup. Main challenges: creating reliable Playwright tests that handle async operations and timing, configuring Sentry with PII filtering, documenting deployment for reproducibility, setting up infrastructure (managed databases, object storage, webhook forwarding), and smoke testing in production. Depends on all prior tasks (10, 11 specifically). Playwright tests interact with all systems end-to-end."
+		}
+	]
+}

@@ -1,0 +1,804 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Backend Infrastructure & Database Setup",
+        "description": "Set up PostgreSQL and Redis infrastructure with TypeORM, Docker Compose for local development, and database schema migrations for Order and Ebook entities",
+        "details": "Install @nestjs/typeorm, @nestjs/config, typeorm, pg, bull, @nestjs/bull dependencies. Create docker-compose.yml with PostgreSQL 16 (POSTGRES_DB=ebook_checkout, exposed port 5432) and Redis 7 (port 6379) services. Configure TypeORM in AppModule with entities autoload and migrations. Create src/common/entities/order.entity.ts with all fields per PRD spec (id UUID, orderToken string unique, buyerEmail, ebookId FK, storyVariables jsonb, stripePaymentIntentId, stripeChargeId nullable, amountTotal int, currency varchar, status enum, pdfKey nullable, pdfSignedUrl nullable, pdfSignedUrlExpiresAt timestamp, downloadCount int default 0, maxDownloads int default 10, receiptEmailSentAt nullable, downloadEmailSentAt nullable, createdAt, updatedAt). Create src/common/entities/ebook.entity.ts (id UUID, slug unique, title, description, coverImageUrl, pdfTemplatePath, priceInCents int, currency, variables jsonb array, isActive boolean, createdAt). Add OrderStatus enum. Generate initial migration with `npm run migration:generate`. Create seed script in src/database/seeds/ebook.seed.ts inserting one sample Ebook with 3-4 test variables (protagonistName required text 2-50 chars, city optional text, petName optional text). Add migration:run, migration:generate, and seed npm scripts to package.json.",
+        "testStrategy": "Run docker-compose up -d; verify PostgreSQL and Redis containers healthy. Run npm run migration:run; verify ebook and order tables created with correct columns and indexes (orderToken unique, ebookId FK). Run npm run seed; verify SELECT * FROM ebook returns 1 row with valid JSON variables array. Unit test: instantiate Order entity with all fields, verify status enum validates. Unit test: instantiate Ebook entity, verify variables parses as EbookVariable[].",
+        "priority": "high",
+        "dependencies": [],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install dependencies and configure TypeORM with PostgreSQL",
+            "description": "Install all required npm packages (@nestjs/typeorm, @nestjs/config, typeorm, pg, bull, @nestjs/bull) and configure TypeORM in AppModule with PostgreSQL driver, entity autoload, and migration settings",
+            "dependencies": [],
+            "details": "Run npm install to add TypeORM and PostgreSQL dependencies. Update AppModule to import TypeOrmModule.forRoot() with synchronize: false, autoLoadEntities: true, and migrationsTableName. Configure environment variables for DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD. Test that TypeORM initializes without errors on app startup.",
+            "status": "pending",
+            "testStrategy": "Verify all packages installed in package.json and package-lock.json. Test app startup with 'npm run start:dev' and confirm TypeORM connects successfully (check console logs for connection message)."
+          },
+          {
+            "id": 2,
+            "title": "Create Order and Ebook entities with all required fields",
+            "description": "Create src/common/entities/order.entity.ts and src/common/entities/ebook.entity.ts with all fields per PRD spec, including proper column types, relationships, validations, and OrderStatus enum",
+            "dependencies": [
+              1
+            ],
+            "details": "Create order.entity.ts with UUID id, unique orderToken, buyerEmail, ebookId FK to Ebook, storyVariables jsonb, stripePaymentIntentId, stripeChargeId nullable, amountTotal int, currency varchar, OrderStatus enum (PENDING_PAYMENT, PAYMENT_CONFIRMED, PDF_GENERATED, DOWNLOAD_EXPIRED), pdfKey nullable, pdfSignedUrl nullable, pdfSignedUrlExpiresAt timestamp, downloadCount int default 0, maxDownloads int default 10, receiptEmailSentAt nullable, downloadEmailSentAt nullable, createdAt, updatedAt. Create ebook.entity.ts with UUID id, unique slug, title, description, coverImageUrl, pdfTemplatePath, priceInCents int, currency varchar, variables jsonb array, isActive boolean default true, createdAt, updatedAt. Add @Index decorators for frequent queries.",
+            "status": "pending",
+            "testStrategy": "Verify entities compile without TypeScript errors. Check that @Column decorators are correctly typed (UUID for id, unique for orderToken/slug, simple-json for JSONB fields, enum for OrderStatus). Verify relationships between Order and Ebook are properly defined with FK constraints."
+          },
+          {
+            "id": 3,
+            "title": "Set up Docker Compose with PostgreSQL 16 and Redis 7",
+            "description": "Create docker-compose.yml with PostgreSQL 16 service (POSTGRES_DB=ebook_checkout, port 5432) and Redis 7 service (port 6379) with proper configuration and health checks",
+            "dependencies": [
+              1
+            ],
+            "details": "Create docker-compose.yml at project root with two services: (1) postgres: image postgres:16-alpine, environment variables POSTGRES_DB=ebook_checkout, POSTGRES_USER, POSTGRES_PASSWORD, ports 5432:5432, volumes for data persistence, healthcheck using pg_isready; (2) redis: image redis:7-alpine, ports 6379:6379, healthcheck using redis-cli ping. Add comments documenting required env vars and connection strings for development.",
+            "status": "pending",
+            "testStrategy": "Run 'docker-compose up -d' and verify both containers start. Check 'docker-compose ps' shows both services as healthy. Verify 'docker exec <postgres_container> psql -U postgres -d ebook_checkout -c \"\\dt\"' returns empty table list (no schema yet). Verify 'docker exec <redis_container> redis-cli ping' returns PONG."
+          },
+          {
+            "id": 4,
+            "title": "Generate initial migration and verify schema creation",
+            "description": "Generate TypeORM migration from entities and run migration to create Order and Ebook tables with all columns, indexes, and constraints in PostgreSQL",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Add npm scripts: migration:generate for 'typeorm migration:generate -d src/database/data-source.ts -n', migration:run for 'typeorm migration:run -d src/database/data-source.ts', migration:revert for 'typeorm migration:revert -d src/database/data-source.ts'. Create src/database/data-source.ts exporting DataSource instance configured with entities and migrations directories. Run 'npm run migration:generate -- src/database/migrations/InitialSchema' to auto-generate migration. Verify generated migration includes CREATE TABLE statements for order and ebook with correct column types and constraints. Run 'npm run migration:run' to apply migration to development database.",
+            "status": "pending",
+            "testStrategy": "Verify migration file created in src/database/migrations/ with up/down methods. Run 'npm run migration:run' and check for success message. Query PostgreSQL: verify 'SELECT * FROM order' and 'SELECT * FROM ebook' tables exist with correct columns and types. Verify unique constraint on order.order_token and ebook.slug. Verify foreign key constraint on order.ebook_id references ebook.id."
+          },
+          {
+            "id": 5,
+            "title": "Create and verify ebook seed script with test data",
+            "description": "Create src/database/seeds/ebook.seed.ts that inserts one sample Ebook with 3-4 test variables (protagonistName required, city optional, petName optional) and add seed npm script",
+            "dependencies": [
+              4
+            ],
+            "details": "Create ebook.seed.ts with DataSource instance, export async seed function that inserts Ebook with: slug='test-ebook', title='Test Ebook', description='Sample test ebook', priceInCents=9999, currency='USD', isActive=true, variables array with { key: 'protagonistName', label: 'Protagonist Name', required: true, minLength: 2, maxLength: 50, type: 'text' }, { key: 'city', label: 'City', required: false, type: 'text' }, { key: 'petName', label: 'Pet Name', required: false, type: 'text' }. Add npm script 'seed' running 'ts-node src/database/seeds/ebook.seed.ts'. Execute seed script to populate development database.",
+            "status": "pending",
+            "testStrategy": "Run 'npm run seed' and verify no errors. Query PostgreSQL: 'SELECT * FROM ebook WHERE slug = \"test-ebook\"' returns 1 row. Verify variables column contains valid JSON array with 3 objects matching specification (keys, labels, required flags, type constraints). Verify protagonistName.minLength=2, maxLength=50, required=true. Verify coverImageUrl and pdfTemplatePath set to reasonable defaults or NULL. Confirm timestamps createdAt and updatedAt are populated."
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "S3/R2 Storage Service Integration",
+        "description": "Implement StorageService for S3-compatible object storage (AWS S3 or Cloudflare R2) with upload and signed URL generation methods",
+        "details": "Install @aws-sdk/client-s3, @aws-sdk/s3-request-presigner. Create src/storage/storage.module.ts and storage.service.ts. Inject ConfigService. In StorageService: initialize S3Client with credentials from env (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION, AWS_S3_BUCKET or R2 equivalents). Implement async upload(key: string, buffer: Buffer, contentType: string): Promise<void> using PutObjectCommand with private ACL. Implement async getSignedUrl(key: string, expirySeconds: number): Promise<string> using getSignedUrl from @aws-sdk/s3-request-presigner with GetObjectCommand. Add error handling (S3ServiceException → wrap in custom StorageException). Register StorageModule globally. Add env vars to .env.example: AWS_S3_BUCKET=ebook-assets, AWS_S3_REGION=us-east-1, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS=7, PDF_MAX_DOWNLOADS=10.",
+        "testStrategy": "Mock S3Client in storage.service.spec.ts. Unit test upload(): verify PutObjectCommand called with correct bucket, key, body, contentType='application/pdf', ACL='private'. Unit test getSignedUrl(): verify getSignedUrl returns string matching https://<bucket>.s3.<region>.amazonaws.com/<key>?X-Amz-Signature=.... Integration test (requires test bucket): upload 1KB Buffer, verify object exists with aws s3 ls; generate signed URL, curl it, verify 200 and content-type application/pdf.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install AWS SDK dependencies and configure S3Client",
+            "description": "Install @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner packages, then create StorageModule and StorageService with S3Client initialization using environment variables for credentials and bucket configuration.",
+            "dependencies": [],
+            "details": "Install packages via npm. Create src/storage/storage.module.ts as a global module that exports StorageService. In src/storage/storage.service.ts: inject ConfigService, initialize S3Client in constructor with AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION, and AWS_S3_BUCKET from environment. Support both AWS S3 and Cloudflare R2 by making endpoint configurable. Add environment variables to .env.example: AWS_S3_BUCKET, AWS_S3_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, PDF_DOWNLOAD_VALIDITY_DAYS=7, PDF_MAX_DOWNLOADS=10.",
+            "status": "pending",
+            "testStrategy": "Unit test: verify S3Client is initialized with correct credentials from ConfigService. Test that missing env vars throw proper configuration errors."
+          },
+          {
+            "id": 2,
+            "title": "Implement upload() method with error handling",
+            "description": "Implement the async upload(key: string, buffer: Buffer, contentType: string) method in StorageService using PutObjectCommand with private ACL and wrap S3ServiceException in custom StorageException.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create upload method that uses PutObjectCommand with parameters: Bucket (from config), Key (provided key), Body (buffer), ContentType (application/pdf), ACL ('private'). Implement custom StorageException class for error wrapping. Add try-catch to catch S3ServiceException and re-throw as StorageException with meaningful message. Ensure method is async and returns Promise<void>.",
+            "status": "pending",
+            "testStrategy": "Unit test: mock S3Client, verify PutObjectCommand is called with correct bucket, key, body, contentType='application/pdf', and ACL='private'. Test error handling by mocking S3ServiceException and verifying StorageException is thrown with proper message."
+          },
+          {
+            "id": 3,
+            "title": "Implement getSignedUrl() method for secure URL generation",
+            "description": "Implement the async getSignedUrl(key: string, expirySeconds: number) method using @aws-sdk/s3-request-presigner and GetObjectCommand to generate temporary download URLs.",
+            "dependencies": [
+              1
+            ],
+            "details": "Create getSignedUrl method that accepts key and expirySeconds parameters. Use getSignedUrl utility from @aws-sdk/s3-request-presigner with GetObjectCommand. Configure expiry using expirySeconds parameter. Return URL as string matching pattern https://<bucket>.s3.<region>.amazonaws.com/<key>?X-Amz-*. Handle errors gracefully by catching exceptions and wrapping in StorageException.",
+            "status": "pending",
+            "testStrategy": "Unit test: mock getSignedUrl utility, verify it receives GetObjectCommand with correct bucket and key, verify expirySeconds is passed correctly, validate returned URL format. Test error scenarios with invalid keys or permissions."
+          },
+          {
+            "id": 4,
+            "title": "Write integration tests with mocked S3Client",
+            "description": "Create comprehensive test suite for StorageService with mocked S3Client covering both upload and getSignedUrl methods, including error scenarios and edge cases.",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create src/storage/storage.service.spec.ts. Mock S3Client and its commands. Write integration test suite covering: (1) successful upload with correct parameters, (2) upload error handling with S3ServiceException, (3) successful getSignedUrl generation, (4) getSignedUrl with different expiry times, (5) edge cases like empty buffers or special characters in keys. Use jest.mock() for AWS SDK dependencies. Verify all methods are called with expected parameters.",
+            "status": "pending",
+            "testStrategy": "Mock entire S3Client using jest. Test happy paths for both upload and getSignedUrl. Test all error scenarios including network failures, permission issues, and invalid inputs. Verify method signatures and return types match specification."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Stripe Payment Integration & Checkout Session Endpoint",
+        "description": "Integrate Stripe SDK, implement POST /checkout/session endpoint to create PaymentIntents and persist checkout sessions in Redis with order records",
+        "details": "Install stripe@14.x, class-validator, class-transformer. Add STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET to env. Create src/checkout/checkout.module.ts, checkout.controller.ts, checkout.service.ts. Create DTOs: CreateCheckoutSessionDto with @IsUUID ebookId, @IsObject @ValidateNested storyVariables (Record<string,string>), @IsEmail buyerEmail. In CheckoutService: inject Stripe (initialize with secret key), TypeORM OrderRepository, EbookRepository, Redis (Bull queue connection). Implement createSession(dto): (1) load Ebook or throw NotFoundException; (2) validate storyVariables keys match ebook.variables array using buildZodSchema helper (src/common/utils/zod-schema-builder.ts) - throw BadRequestException with field errors if invalid; (3) stripe.paymentIntents.create({ amount: ebook.priceInCents, currency: ebook.currency, metadata: { ebookId } }); (4) generate orderToken = crypto.randomBytes(16).toString('hex'); (5) create Order with status PENDING_PAYMENT, save; (6) store CheckoutSession in Redis with 1h TTL (key: checkout:<sessionId>, value: JSON); (7) return { sessionId, clientSecret, orderToken, amountTotal, currency }. Add rate limit guard (10 req/min/IP) using @nestjs/throttler. Register CheckoutModule in AppModule.",
+        "testStrategy": "Unit test CheckoutService.createSession(): mock Ebook repository returning sample ebook, mock Stripe paymentIntents.create returning { id, client_secret }, verify Order created with PENDING_PAYMENT, verify Redis SET called with 3600 TTL, verify response shape. E2E test: POST /checkout/session with valid ebookId + storyVariables + email, expect 201 with clientSecret starting 'pi_', orderToken 32-char hex. POST with invalid ebookId expect 404. POST with storyVariables missing required field expect 400 with validation errors. POST with malformed email expect 400.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install Stripe SDK and validation dependencies",
+            "description": "Install stripe@14.x, class-validator, and class-transformer packages to the API project and add Stripe environment variables (STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET) to .env configuration",
+            "dependencies": [],
+            "details": "Run npm install stripe@14 class-validator class-transformer in apps/api. Add STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, and STRIPE_WEBHOOK_SECRET to .env.example and .env (test values). Verify installations are listed in package.json and can be imported in TypeScript files.",
+            "status": "pending",
+            "testStrategy": "Verify packages exist in node_modules, check package.json includes all three dependencies, test importing Stripe class and validators in a test file"
+          },
+          {
+            "id": 2,
+            "title": "Create Zod schema builder utility for dynamic validation",
+            "description": "Implement buildZodSchema helper function in src/common/utils/zod-schema-builder.ts that dynamically generates Zod schemas from Ebook.variables array for validating storyVariables input",
+            "dependencies": [],
+            "details": "Create src/common/utils/zod-schema-builder.ts with export function buildZodSchema(variables: string[]): z.ZodObject that returns a schema requiring all variables in the array as non-empty strings. Function should validate that provided storyVariables keys exactly match required variables. Return schema.parse() errors with field-level details for use in BadRequestException.",
+            "status": "pending",
+            "testStrategy": "Unit test with mock variables array ['color', 'mood']. Test valid input passes, missing keys fail, extra keys fail, non-string values fail. Verify error messages indicate which fields are missing/invalid."
+          },
+          {
+            "id": 3,
+            "title": "Create CreateCheckoutSessionDto with validation decorators",
+            "description": "Build CreateCheckoutSessionDto class in src/checkout/checkout.controller.ts (or dto file) with class-validator decorators for ebookId (UUID), storyVariables (object with nested validation), and buyerEmail (email format)",
+            "dependencies": [],
+            "details": "Export CreateCheckoutSessionDto with: @IsUUID() ebookId: string; @IsObject() @ValidateNested() @Type(() => Object) storyVariables: Record<string, string>; @IsEmail() buyerEmail: string. Configure class-validator to throw validation errors with field names. Ensure DTO integrates with NestJS ValidationPipe.",
+            "status": "pending",
+            "testStrategy": "Unit test DTO validation: valid input passes, invalid UUID fails, non-email buyerEmail fails, missing fields fail, non-object storyVariables fails. Test error messages include field names."
+          },
+          {
+            "id": 4,
+            "title": "Set up CheckoutService with Stripe client, repositories, and Redis injection",
+            "description": "Create src/checkout/checkout.service.ts with constructor injections for Stripe client (initialized with STRIPE_SECRET_KEY), TypeORM OrderRepository, EbookRepository, and Redis connection from Bull queue",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Export CheckoutService with @Injectable() decorator. In constructor, inject: (1) Stripe initialized with ConfigService.get('STRIPE_SECRET_KEY'), (2) getRepository(Order), (3) getRepository(Ebook), (4) RedisClient from Bull or @nestjs/redis. Verify all injections are properly typed and accessible throughout class. Create placeholder createSession() method signature.",
+            "status": "pending",
+            "testStrategy": "Unit test service instantiation with mocked repositories and Stripe. Verify all dependencies are injected correctly. Test that Stripe is initialized with correct API key from environment."
+          },
+          {
+            "id": 5,
+            "title": "Implement createSession() logic with Order persistence and Redis storage",
+            "description": "Implement CheckoutService.createSession(dto: CreateCheckoutSessionDto) method that validates ebook, story variables, creates Stripe PaymentIntent, persists Order, stores session in Redis with 1h TTL, and returns session details",
+            "dependencies": [
+              2,
+              4
+            ],
+            "details": "Implement logic: (1) Load Ebook by ebookId or throw NotFoundException; (2) Validate storyVariables keys match ebook.variables using buildZodSchema, throw BadRequestException with field errors if invalid; (3) Call stripe.paymentIntents.create({ amount: ebook.priceInCents, currency: ebook.currency, metadata: { ebookId } }); (4) Generate orderToken = crypto.randomBytes(16).toString('hex'); (5) Create and save Order with status PENDING_PAYMENT; (6) Store CheckoutSession in Redis with key 'checkout:<sessionId>' and 3600s TTL; (7) Return { sessionId, clientSecret, orderToken, amountTotal, currency }.",
+            "status": "pending",
+            "testStrategy": "Unit test with mocked Ebook (mock repo returns sample ebook), mocked Stripe (returns { id, client_secret }). Verify Order created with PENDING_PAYMENT status, Redis SET called with correct TTL, response shape matches expected object with all fields. Test error cases: ebook not found, invalid variables, Stripe error."
+          },
+          {
+            "id": 6,
+            "title": "Create CheckoutController with endpoint and rate limiting guard",
+            "description": "Create src/checkout/checkout.controller.ts with POST /checkout/session endpoint, apply rate limiting guard (10 req/min/IP via @nestjs/throttler), validate request with CreateCheckoutSessionDto, and return checkout session response",
+            "dependencies": [
+              3,
+              4,
+              5
+            ],
+            "details": "Export CheckoutController with constructor injection of CheckoutService. Add @Post('session') endpoint with @UseGuards(ThrottlerGuard) for 10 req/min rate limiting by IP. Apply @Body(new ValidationPipe()) dto: CreateCheckoutSessionDto. Call this.checkoutService.createSession(dto) and return response. Configure throttler module in CheckoutModule and register in AppModule. Test rate limiting returns 429 after 10 requests in 60s window.",
+            "status": "pending",
+            "testStrategy": "E2E test POST /checkout/session with valid DTO, verify 200 response with session object. E2E test rate limiting: make 11 requests in 60s, verify 10th succeeds and 11th returns 429 Too Many Requests. Unit test controller calls service and returns response correctly."
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Stripe Webhook Handler & Payment Confirmation",
+        "description": "Implement POST /webhooks/stripe endpoint with signature verification, handle payment_intent.succeeded to confirm orders and enqueue PDF generation jobs",
+        "details": "Create src/webhooks/webhooks.module.ts, webhooks.controller.ts, webhooks.service.ts. In controller: add @Post('stripe') with @Headers('stripe-signature') and @Req() rawBody (configure express.raw() middleware for this route in main.ts). In WebhooksService.handleStripeEvent(rawBody, signature): (1) stripe.webhooks.constructEvent(rawBody, signature, STRIPE_WEBHOOK_SECRET) - return 400 if invalid; (2) switch event.type: case 'payment_intent.succeeded': load Order by stripePaymentIntentId (idempotency check - if already PAYMENT_CONFIRMED skip); update status to PAYMENT_CONFIRMED, stripeChargeId from event.data.object.latest_charge; enqueue PDF job to 'pdf-generation' queue with { orderId }; trigger receipt email (EmailService.sendReceipt). case 'payment_intent.payment_failed': log warning, optionally update order. Always return 200 to Stripe. Add Bull queue injection (@InjectQueue('pdf-generation')). Create src/email/email.module.ts and email.service.ts stub (implementation in later task). Register WebhooksModule.",
+        "testStrategy": "Unit test handleStripeEvent(): mock stripe.webhooks.constructEvent; test payment_intent.succeeded updates Order to PAYMENT_CONFIRMED, adds PDF job to queue (verify queue.add called with { orderId }), calls EmailService.sendReceipt. Test duplicate event (same paymentIntentId) is no-op. Test invalid signature throws 400. E2E test: use Stripe CLI `stripe trigger payment_intent.succeeded` forwarding to local endpoint; verify Order status updated, Bull job enqueued (inspect Redis keys pdf-generation:*). Test tampered signature returns 400.",
+        "priority": "high",
+        "dependencies": [
+          3
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Configure Express raw middleware for Stripe webhook signature verification",
+            "description": "Set up express.raw() middleware in main.ts to handle raw request bodies required for Stripe signature verification on the webhook endpoint",
+            "dependencies": [],
+            "details": "In main.ts, configure express.raw({ type: 'application/json' }) middleware specifically for the /webhooks/stripe route before the main app initialization. This ensures the raw body is available for stripe.webhooks.constructEvent() signature validation. The middleware must preserve the raw buffer while still allowing NestJS request parsing for other routes.",
+            "status": "pending",
+            "testStrategy": "Integration test: POST raw JSON to /webhooks/stripe and verify req.rawBody is available in the controller. Test that other routes still receive parsed JSON bodies normally."
+          },
+          {
+            "id": 2,
+            "title": "Create WebhooksService with Stripe event validation and signature verification",
+            "description": "Implement WebhooksService.handleStripeEvent() to validate incoming Stripe webhooks using stripe.webhooks.constructEvent() and return 400 for invalid signatures",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/webhooks/webhooks.service.ts with a method handleStripeEvent(rawBody: Buffer, signature: string) that calls stripe.webhooks.constructEvent(rawBody, signature, STRIPE_WEBHOOK_SECRET). Inject StripeService and catch SignatureVerificationError to return appropriate error responses. Log all incoming events for debugging. The service should return the validated event object or throw an error if signature is invalid.",
+            "status": "pending",
+            "testStrategy": "Unit test: Mock stripe.webhooks.constructEvent; test valid signature returns event object; test invalid signature throws SignatureVerificationError; test missing STRIPE_WEBHOOK_SECRET throws error."
+          },
+          {
+            "id": 3,
+            "title": "Implement payment_intent.succeeded handler with Order status updates and queue job enqueuing",
+            "description": "Handle payment_intent.succeeded events by updating Order status to PAYMENT_CONFIRMED, storing stripeChargeId, and enqueuing PDF generation jobs",
+            "dependencies": [
+              2
+            ],
+            "details": "In WebhooksService, add a case handler for 'payment_intent.succeeded' events. Load the Order by stripePaymentIntentId from the event. Update order status to PAYMENT_CONFIRMED and set stripeChargeId from event.data.object.latest_charge. Inject @InjectQueue('pdf-generation') and call queue.add({ orderId: order.id }). Call EmailService.sendReceipt(order) to trigger receipt email. Ensure method returns event object for controller response.",
+            "status": "pending",
+            "testStrategy": "Unit test: Mock OrderRepository.findOne(); mock Bull queue.add(); mock EmailService.sendReceipt(). Test payment_intent.succeeded updates order status correctly, adds correct job to queue, and triggers receipt email. Verify stripeChargeId is persisted from event data."
+          },
+          {
+            "id": 4,
+            "title": "Add idempotency checks and comprehensive error handling with test suite",
+            "description": "Implement idempotency for duplicate webhook events and comprehensive error handling for all event types with full test coverage",
+            "dependencies": [
+              3
+            ],
+            "details": "In handleStripeEvent(), before processing payment_intent.succeeded, check if Order.status is already PAYMENT_CONFIRMED (idempotency check - skip processing if already confirmed). Add case handler for 'payment_intent.payment_failed' to log warning and optionally update order status. Implement try-catch for all database operations and queue operations. Always return 200 status to Stripe regardless of processing outcome. Create comprehensive test suite covering: duplicate events are no-ops, failed payment events are handled, database errors don't prevent 200 response, queue failures are logged but don't break webhook response.",
+            "status": "pending",
+            "testStrategy": "Unit test duplicate event (same paymentIntentId) is idempotent - verify order status unchanged and queue.add not called. Test payment_intent.payment_failed updates order appropriately. Test database errors are caught and logged. Test queue enqueue failures don't prevent 200 response. E2E test full webhook flow with mock Stripe event payload."
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "PDF Personalization Service & Bull Worker",
+        "description": "Implement PDF injection logic using pdf-lib to replace form field placeholders with buyer variables, and Bull queue processor to orchestrate template download, injection, upload, and order updates",
+        "details": "Install pdf-lib@1.17.x, @nestjs/bull, bull. Create src/pdf/pdf.module.ts, pdf.service.ts, pdf.processor.ts, pdf-variables.service.ts. In PdfVariablesService.buildVariablesMap(order, ebook): merge order.storyVariables with system variables { purchaseDate: order.createdAt formatted, orderId: order.id.slice(-8), buyerEmail: order.buyerEmail }. In PdfService.injectVariables(templateBuffer, variables): use PDFDocument.load(templateBuffer); const form = pdfDoc.getForm(); for (const [key, value] of Object.entries(variables)) { try { const field = form.getTextField(key); field.setText(value); field.enableReadOnly(); } catch { log warning if field not found } }; form.flatten(); return Buffer.from(await pdfDoc.save()). In pdf.processor.ts: @Processor('pdf-generation') class PdfProcessor { @Process('generate-pdf') async handleGeneratePdf(job: Job<{ orderId: string }>) { (1) load Order + Ebook; (2) update Order status to PDF_PROCESSING; (3) stream master PDF from S3 using ebook.pdfTemplatePath (StorageService - add download method); (4) build variables map; (5) inject variables; (6) upload personalized PDF to S3 key pdfs/${orderId}/${orderToken}.pdf; (7) generate signed URL with PDF_DOWNLOAD_VALIDITY_DAYS * 86400 seconds; (8) update Order: pdfKey, pdfSignedUrl, pdfSignedUrlExpiresAt = now + validity days, status PDF_READY; (9) trigger download-ready email. Handle errors: on exception set status PDF_FAILED, log critical. Configure Bull retries: attempts 3, exponential backoff { delay: 5000, type: 'exponential' }. On job.attemptsMade === job.opts.attempts → PDF_FAILED + alert (console.error + future: Sentry). Register Bull queue in PdfModule.forRoot. Add StorageService.download(key) method returning Buffer stream.",
+        "testStrategy": "Unit test PdfService.injectVariables(): load sample PDF with form fields 'protagonistName', 'city'; inject { protagonistName: 'Alice', city: 'Paris' }; verify output PDF has fields filled and flattened (form.getFields().length === 0). Test unknown field key is skipped without error. Unit test PdfProcessor.handleGeneratePdf(): mock StorageService.download, upload, getSignedUrl; mock Order/Ebook repos; verify status transitions PAYMENT_CONFIRMED → PDF_PROCESSING → PDF_READY, pdfSignedUrl populated, EmailService.sendDownloadReady called. Test template download error → retry 3x → PDF_FAILED. Integration test: trigger real Bull job with test order, verify PDF uploaded to S3 and signed URL works (curl returns PDF).",
+        "priority": "high",
+        "dependencies": [
+          2,
+          4
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install pdf-lib and Bull queue dependencies",
+            "description": "Install pdf-lib@1.17.x, @nestjs/bull, and bull packages required for PDF manipulation and job queue processing",
+            "dependencies": [],
+            "details": "Run npm install pdf-lib@1.17.x @nestjs/bull bull. Verify installations in package.json. These dependencies are foundational for the PDF personalization service and async job processing pipeline.",
+            "status": "pending",
+            "testStrategy": "Verify packages are installed by checking package.json and running npm list to confirm versions"
+          },
+          {
+            "id": 2,
+            "title": "Create PdfVariablesService for variable merging",
+            "description": "Implement PdfVariablesService that merges order story variables with system variables (purchaseDate, orderId, buyerEmail)",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/pdf/pdf-variables.service.ts. Implement buildVariablesMap(order, ebook): merge order.storyVariables with system variables { purchaseDate: order.createdAt formatted (ISO string), orderId: order.id.slice(-8), buyerEmail: order.buyerEmail }. Return Record<string, string> for all variables. Add proper date formatting utility.",
+            "status": "pending",
+            "testStrategy": "Unit test buildVariablesMap(): verify system variables are merged correctly, format purchaseDate properly, slice orderId to last 8 chars, and merge with custom storyVariables without mutation"
+          },
+          {
+            "id": 3,
+            "title": "Implement PdfService.injectVariables() with pdf-lib",
+            "description": "Create PdfService with injectVariables() method using pdf-lib to fill form fields and flatten the PDF",
+            "dependencies": [
+              1,
+              2
+            ],
+            "details": "Create src/pdf/pdf.service.ts. Implement async injectVariables(templateBuffer: Buffer, variables: Record<string, string>): Promise<Buffer>. Use PDFDocument.load(templateBuffer), get form with pdfDoc.getForm(), iterate variables and use form.getTextField(key).setText(value).enableReadOnly(), skip missing fields with warning logs, flatten form with form.flatten(), return Buffer from pdfDoc.save().",
+            "status": "pending",
+            "testStrategy": "Unit test: load sample PDF with form fields, inject variables, verify fields are filled and read-only, verify form is flattened (getFields().length === 0), verify unknown field keys are skipped without error"
+          },
+          {
+            "id": 4,
+            "title": "Create pdf.processor.ts with Bull job handler",
+            "description": "Implement PdfProcessor with @Processor decorator and handleGeneratePdf job handler for orchestrating PDF pipeline steps",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create src/pdf/pdf.processor.ts. Add @Processor('pdf-generation') class with @Process('generate-pdf') handler accepting Job<{ orderId: string }>. Implement job orchestration: (1) load Order + Ebook; (2) update Order status to PDF_PROCESSING; (3-5) download template, build variables, inject variables; (6) upload to S3; (7) generate signed URL; (8) update Order with pdfKey, pdfSignedUrl, pdfSignedUrlExpiresAt, status PDF_READY; (9) trigger download-ready email. Configure Bull retries: attempts 3, exponential backoff { delay: 5000, type: 'exponential' }. Handle errors: set PDF_FAILED status and log critical errors.",
+            "status": "pending",
+            "testStrategy": "Unit test job handler with mocked Order, Ebook, StorageService, PdfService, EmailService. Verify each step is called in correct order. Test error handling sets PDF_FAILED status. Test retry logic with exponential backoff configuration."
+          },
+          {
+            "id": 5,
+            "title": "Implement StorageService.download() method",
+            "description": "Add download(key: string): Promise<Buffer> method to StorageService for streaming PDF templates from S3/R2",
+            "dependencies": [],
+            "details": "Update src/storage/storage.service.ts. Implement async download(key: string): Promise<Buffer> using GetObjectCommand to fetch object from S3, collect Body stream into buffer, and return. Handle 404 errors by throwing NotFoundException. This method is called by pdf.processor.ts to fetch master PDF template before injection.",
+            "status": "pending",
+            "testStrategy": "Mock S3Client in storage.service.spec.ts. Unit test download(): verify GetObjectCommand called with correct bucket and key, verify buffer is returned correctly, verify 404 error throws NotFoundException"
+          },
+          {
+            "id": 6,
+            "title": "Register Bull queue in PdfModule and integrate full pipeline",
+            "description": "Create src/pdf/pdf.module.ts, wire dependencies, register Bull queue, and connect all PDF services into unified module",
+            "dependencies": [
+              4,
+              5
+            ],
+            "details": "Create src/pdf/pdf.module.ts. Import BullModule.registerQueue({ name: 'pdf-generation' }), import StorageModule, EmailModule. Export PdfService and register PdfProcessor. Wire OrderRepository, EbookRepository, StorageService, EmailService injections. Verify pdf.service.ts and pdf-variables.service.ts are provided. Test end-to-end: Order created → Stripe webhook → PDF job queued → Processor executes → PDF generated, uploaded, signed URL created → Order updated → Email sent.",
+            "status": "pending",
+            "testStrategy": "Integration test: mock Bull queue, StorageService, EmailService. Trigger job with orderId. Verify Order status transitions (PENDING → PDF_PROCESSING → PDF_READY). Verify S3 upload called with correct key and signed URL generated. Verify email service called. Test error path: verify PDF_FAILED status on processor exception."
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Email Service & Notification Templates",
+        "description": "Implement EmailService with Resend API integration, create Handlebars templates for receipt and download-ready emails, send emails on payment confirmation and PDF completion",
+        "details": "Install resend@3.x, handlebars@4.x. Add RESEND_API_KEY, EMAIL_FROM env vars. Create src/email/email.service.ts with Resend client. Create src/email/templates/receipt.hbs: layout with order summary (orderId last 8 chars, ebook title, amount formatted, last 4 card digits from Stripe charge object, purchaseDate, buyer email), tracking link https://{{appBaseUrl}}/order/{{orderToken}}, note that download email is coming. Create templates/download-ready.hbs: personalized greeting (use first story variable if available, else 'Hi there'), large 'Download My eBook' CTA button linking to https://{{appBaseUrl}}/download/{{orderToken}}, expiry notice (7 days, 10 downloads max), tracking link. In EmailService: implement async sendReceipt(order: Order, charge: Stripe.Charge): compile receipt.hbs with Handlebars, resend.emails.send({ from: EMAIL_FROM, to: order.buyerEmail, subject: 'Your Order Receipt - [Ebook Title]', html }); update order.receiptEmailSentAt. Implement async sendDownloadReady(order: Order, ebook: Ebook): compile download-ready.hbs, send, update downloadEmailSentAt. Add error handling: log email failures, do not throw (non-blocking). Register EmailModule globally.",
+        "testStrategy": "Unit test EmailService.sendReceipt(): mock Resend client, verify resend.emails.send called with correct to/from/subject/html containing orderId, amount, tracking link. Unit test sendDownloadReady(): verify html contains download button href matching /download/:orderToken, expiry text '7 days'. Integration test (requires Resend test API key): trigger sendReceipt with test order, verify email received in test inbox (Resend test mode or MailTrap). Validate HTML renders correctly in email preview tools (Litmus/Email on Acid free tiers or manual Gmail/Outlook check). Verify DKIM/SPF headers present (check raw email source).",
+        "priority": "medium",
+        "dependencies": [
+          4,
+          5
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install Resend and Handlebars dependencies",
+            "description": "Install resend@3.x and handlebars@4.x packages, configure RESEND_API_KEY and EMAIL_FROM environment variables",
+            "dependencies": [],
+            "details": "Run npm install resend@3.x handlebars@4.x. Add RESEND_API_KEY and EMAIL_FROM to .env file. Verify installation by checking package.json and testing import statements in a temporary file. Create environment variable documentation.",
+            "status": "pending",
+            "testStrategy": "Verify packages are installed in node_modules and can be imported without errors. Confirm .env variables are properly loaded via ConfigService."
+          },
+          {
+            "id": 2,
+            "title": "Create EmailService with Resend client initialization",
+            "description": "Implement EmailService in src/email/email.service.ts with Resend client setup and error handling infrastructure",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/email/email.service.ts with Resend client initialization using RESEND_API_KEY from ConfigService. Implement error logging without throwing exceptions to prevent blocking order flow. Add helper methods for template compilation and email sending with retry logic. Create src/email/email.module.ts and register globally in AppModule.",
+            "status": "pending",
+            "testStrategy": "Unit test EmailService instantiation with mocked ConfigService. Mock Resend client and verify it's initialized with correct API key. Test error handling logs failures without throwing. Verify module is registered globally."
+          },
+          {
+            "id": 3,
+            "title": "Create receipt.hbs template with order summary formatting",
+            "description": "Implement src/email/templates/receipt.hbs template with order details, Stripe charge info, and tracking link",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/email/templates/receipt.hbs with HTML layout containing: orderId (last 8 chars), ebook title, amount formatted as currency, last 4 card digits from Stripe charge object, purchaseDate formatted, buyer email, and tracking link (https://{{appBaseUrl}}/order/{{orderToken}}). Include note about upcoming download email. Use Handlebars syntax for variable interpolation and ensure responsive email design.",
+            "status": "pending",
+            "testStrategy": "Compile template with mock data (order, charge, appBaseUrl objects). Verify HTML output contains all required fields: orderId last 8 chars, amount formatted, card last 4 digits, tracking URL with correct orderToken. Test with various currency formats and date locales."
+          },
+          {
+            "id": 4,
+            "title": "Create download-ready.hbs template and implement sendReceipt/sendDownloadReady methods",
+            "description": "Implement src/email/templates/download-ready.hbs and EmailService methods for sending receipt and download-ready emails with idempotency",
+            "dependencies": [
+              2,
+              3
+            ],
+            "details": "Create download-ready.hbs with personalized greeting (use 'first' story variable or default 'Hi there'), prominent 'Download My eBook' CTA button (href: https://{{appBaseUrl}}/download/{{orderToken}}), expiry notice (7 days, 10 downloads max), and tracking link. Implement EmailService.sendReceipt(order, charge) and sendDownloadReady(order, ebook) methods: compile templates with Handlebars, call resend.emails.send(), update corresponding timestamps (receiptEmailSentAt, downloadEmailSentAt). Add idempotency checks to prevent duplicate sends. Implement graceful error handling that logs failures without throwing.",
+            "status": "pending",
+            "testStrategy": "Unit test sendReceipt(): mock Resend client and Order repo, verify resend.emails.send called with correct to/from/subject/html containing orderId, amount, tracking link, last 4 card digits. Unit test sendDownloadReady(): verify html contains download button href matching /download/:orderToken and expiry text. Test idempotency by calling methods twice and verifying only one email is sent. Test error handling logs exceptions without throwing."
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Order Retrieval & Download Endpoints",
+        "description": "Implement GET /orders/:orderToken for polling order status and GET /download/:orderToken for controlled PDF downloads with count/expiry enforcement",
+        "details": "Create src/orders/orders.module.ts, orders.controller.ts, orders.service.ts. In OrdersService: implement async getOrderByToken(orderToken): load Order + Ebook (join), return DTO with { status, ebookTitle, ebookCoverUrl, amountTotal, currency, buyerEmail: maskEmail(order.buyerEmail), pdfSignedUrl: status === PDF_READY ? order.pdfSignedUrl : null, downloadCount, maxDownloads, pdfSignedUrlExpiresAt } - throw NotFoundException if not found or expired (expiresAt < now). Helper maskEmail: show first 3 chars + *** + domain. In OrdersController GET /orders/:orderToken: call service, return 200 with DTO; 404 for invalid/expired. Implement async initiateDownload(orderToken): (1) load Order; (2) validate: status === PDF_READY && downloadCount < maxDownloads && pdfSignedUrlExpiresAt > now - throw ForbiddenException with message if failed; (3) increment downloadCount, save; (4) return 302 redirect to pdfSignedUrl. GET /download/:orderToken controller: call initiateDownload, return redirect; catch ForbiddenException → 403 with JSON { message: 'Download limit reached' | 'Link expired' }; 404 unknown token. Add indexes: Order.orderToken unique, Order.stripePaymentIntentId unique.",
+        "testStrategy": "Unit test OrdersService.getOrderByToken(): mock Order repo, test PENDING_PAYMENT returns null pdfSignedUrl, PDF_READY returns URL. Test expired order throws NotFoundException. Unit test initiateDownload(): test valid order increments downloadCount from 0 to 1, returns pdfSignedUrl. Test downloadCount=10 throws ForbiddenException. Test expiresAt in past throws ForbiddenException. E2E test: create order in DB with status PDF_READY, pdfSignedUrl set, downloadCount=0. GET /orders/:orderToken expect 200 with masked email, status badge data. GET /download/:orderToken expect 302 with Location header matching signed URL, verify downloadCount incremented to 1 in DB. GET /download/:orderToken 10 more times, 11th returns 403. Test expired order (set expiresAt to past) returns 403.",
+        "priority": "high",
+        "dependencies": [
+          5
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create OrdersService with getOrderByToken() and expiry validation",
+            "description": "Implement OrdersService class with async getOrderByToken(orderToken) method that loads Order with joined Ebook, validates expiry, throws NotFoundException for invalid/expired orders, and returns order data for DTO construction",
+            "dependencies": [],
+            "details": "Create src/orders/orders.service.ts. Implement getOrderByToken(orderToken): query Order with leftJoinAndSelect Ebook, check if not found throw NotFoundException, validate order.pdfSignedUrlExpiresAt > now, return order entity. Add helper method to check expiry. Mock Order repository in tests with various states (pending, ready, expired).",
+            "status": "pending",
+            "testStrategy": "Unit test getOrderByToken(): mock TypeORM repository, test missing order throws NotFoundException, test expired order throws NotFoundException with 'Order not found or expired' message, test valid order returns entity with ebook relation."
+          },
+          {
+            "id": 2,
+            "title": "Implement email masking utility and OrderDto with conditional PDF URL",
+            "description": "Create maskEmail helper function showing first 3 chars + *** + domain, and OrderDto that conditionally exposes pdfSignedUrl only when order status is PDF_READY",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/orders/dto/order.dto.ts with fields: status, ebookTitle, ebookCoverUrl, amountTotal, currency, buyerEmail (masked), pdfSignedUrl (conditional), downloadCount, maxDownloads, pdfSignedUrlExpiresAt. Create src/orders/utils/mask-email.ts with maskEmail(email: string) returning pattern like 'abc***@domain.com'. Transform order entity to DTO in service with conditional pdfSignedUrl assignment.",
+            "status": "pending",
+            "testStrategy": "Unit test maskEmail(): test 'john.doe@example.com' returns 'joh***@example.com', test edge cases (short emails, no domain). Unit test OrderDto transformation: test PDF_READY status includes pdfSignedUrl, test PENDING_PAYMENT status has null pdfSignedUrl."
+          },
+          {
+            "id": 3,
+            "title": "Create OrdersController with GET /orders/:orderToken endpoint",
+            "description": "Implement OrdersController with GET /orders/:orderToken endpoint that retrieves order status, handles 404 for invalid/expired orders, and returns OrderDto",
+            "dependencies": [
+              2
+            ],
+            "details": "Create src/orders/orders.controller.ts with @Controller('orders'). Implement @Get(':orderToken') that calls OrdersService.getOrderByToken(orderToken), catches NotFoundException and returns 404 response. Return 200 with OrderDto containing masked email and conditional PDF URL. Add proper HTTP status decorators and error responses.",
+            "status": "pending",
+            "testStrategy": "Unit test GET /orders/:orderToken: test valid token returns 200 with OrderDto shape, test invalid token returns 404, test expired token returns 404. E2E test: POST to create order, then GET /orders/:orderToken verifies correct DTO structure with masked email."
+          },
+          {
+            "id": 4,
+            "title": "Implement GET /download/:orderToken with download count enforcement and redirect handling",
+            "description": "Create initiateDownload() method with validation (status === PDF_READY, downloadCount < maxDownloads, expiry check), increment download count, and implement controller endpoint with 302 redirect and ForbiddenException error handling",
+            "dependencies": [
+              3
+            ],
+            "details": "In OrdersService: implement async initiateDownload(orderToken): load Order, validate status/count/expiry (throw ForbiddenException with specific message if failed), increment downloadCount, save, return pdfSignedUrl. In OrdersController: implement @Get('download/:orderToken') calling initiateDownload, return 302 redirect to pdfSignedUrl. Add ForbiddenException handler returning 403 with { message: 'Download limit reached' | 'Link expired' }. Add database indexes: Order.orderToken UNIQUE, Order.stripePaymentIntentId UNIQUE.",
+            "status": "pending",
+            "testStrategy": "Unit test initiateDownload(): test valid order increments downloadCount, returns URL; test exceeded limit throws ForbiddenException('Download limit reached'); test expired link throws ForbiddenException('Link expired'); test non-PDF_READY status throws ForbiddenException. E2E test: verify 302 redirect, verify download count increments, verify subsequent calls fail after max reached."
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Ebooks API Endpoint & Dynamic Form Schema Generation",
+        "description": "Implement GET /ebooks/:slugOrId endpoint returning ebook templates with variables config, and Zod schema builder utility for runtime validation",
+        "details": "Create src/ebooks/ebooks.module.ts, ebooks.controller.ts, ebooks.service.ts. In EbooksService: implement async getEbook(slugOrId): find Ebook by id (UUID) or slug, where isActive=true; throw NotFoundException if not found or inactive. Return full Ebook entity including variables array. In EbooksController GET /ebooks/:slugOrId: call service, return 200 with Ebook; 404 otherwise. Create src/common/utils/zod-schema-builder.ts: export function buildZodSchema(variables: EbookVariable[]): z.ZodObject<any> { const shape: Record<string, z.ZodTypeAny> = {}; for (const v of variables) { let field = z.string(); if (v.required) field = field.min(1, `${v.label} is required`); if (v.minLength) field = field.min(v.minLength, `${v.label} must be at least ${v.minLength} characters`); if (v.maxLength) field = field.max(v.maxLength); if (v.pattern) field = field.regex(new RegExp(v.pattern), `${v.label} format invalid`); shape[v.key] = v.required ? field : field.optional(); } return z.object(shape); }. Export type EbookVariable = { key: string; label: string; placeholder: string; type: 'text' | 'name' | 'city' | 'date'; required: boolean; minLength?: number; maxLength?: number; pattern?: string }. Register EbooksModule.",
+        "testStrategy": "Unit test EbooksService.getEbook(): mock Ebook repo, test slug lookup returns ebook, UUID lookup returns ebook, isActive=false throws NotFoundException, unknown slug throws NotFoundException. Unit test buildZodSchema(): test variables [{ key: 'name', label: 'Name', required: true, minLength: 2, maxLength: 50 }] generates schema where schema.parse({ name: 'Al' }) passes, schema.parse({ name: '' }) throws with 'Name is required', schema.parse({ name: 'x' }) throws 'must be at least 2 characters', schema.parse({ name: 'x'.repeat(51) }) throws max length error. Test optional field allows undefined. Test pattern validation with regex. E2E test: seed ebook with slug 'test-ebook', GET /ebooks/test-ebook expect 200 with variables array. GET /ebooks/unknown expect 404.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create EbooksService with getEbook() method",
+            "description": "Implement the EbooksService with async getEbook(slugOrId) method that supports lookup by both UUID and slug, validates isActive status, and returns complete Ebook entity with variables array",
+            "dependencies": [],
+            "details": "Create src/ebooks/ebooks.service.ts with EbooksService class. Inject EbookRepository and implement async getEbook(slugOrId: string): Promise<Ebook>. Use repository.findOne() with OR query: check if slugOrId is valid UUID format, if yes search by id, otherwise search by slug. Add where condition isActive = true. Throw NotFoundException with message 'Ebook not found' if no match. Return full Ebook entity including variables array relation.",
+            "status": "pending",
+            "testStrategy": "Unit test with mocked EbookRepository. Test case 1: UUID lookup returns ebook. Test case 2: slug lookup returns ebook. Test case 3: isActive=false throws NotFoundException. Test case 4: invalid/unknown slug throws NotFoundException. Mock repository.findOne() responses accordingly."
+          },
+          {
+            "id": 2,
+            "title": "Implement buildZodSchema() utility function",
+            "description": "Create zod-schema-builder.ts utility that dynamically generates Zod validation schemas from EbookVariable[] array, handling all field configurations (required, min/max length, patterns, optional fields)",
+            "dependencies": [],
+            "details": "Create src/common/utils/zod-schema-builder.ts. Export EbookVariable type definition with fields: key, label, placeholder, type ('text'|'name'|'city'|'date'), required, minLength?, maxLength?, pattern?. Implement buildZodSchema(variables: EbookVariable[]): z.ZodObject<any> function. Initialize shape object, loop through variables building z.string() field for each. Chain validators: if required add min(1, '{label} is required'); if minLength add min(); if maxLength add max(); if pattern add regex() with error message. Set field to optional() if not required. Return z.object(shape). Ensure function handles edge cases: empty array, all optional, all required.",
+            "status": "pending",
+            "testStrategy": "Unit test buildZodSchema() with various variable configurations. Test case 1: required field with minLength/maxLength/pattern validates correctly. Test case 2: optional fields pass undefined. Test case 3: pattern validation catches invalid format. Test case 4: empty variables array returns empty schema. Test case 5: error messages include variable labels. Test generated schema with parse() and safeParse() methods."
+          },
+          {
+            "id": 3,
+            "title": "Create EbooksController with GET endpoint",
+            "description": "Implement EbooksController with GET /ebooks/:slugOrId endpoint that calls EbooksService, returns 200 with Ebook data, and handles 404 errors",
+            "dependencies": [
+              1
+            ],
+            "details": "Create src/ebooks/ebooks.controller.ts with EbooksController class. Decorate with @Controller('ebooks'). Inject EbooksService. Implement @Get(':slugOrId') method accepting slugOrId param. Call service.getEbook(slugOrId). Return 200 response with Ebook entity. NotFoundException from service automatically handled by NestJS to return 404. Create src/ebooks/ebooks.module.ts, import EbooksService and register controller. Ensure module is imported in AppModule.",
+            "status": "pending",
+            "testStrategy": "Unit test with mocked EbooksService. Test case 1: GET /ebooks/valid-slug returns 200 with ebook data. Test case 2: GET /ebooks/valid-uuid returns 200 with ebook data. Test case 3: GET /ebooks/invalid returns 404 NotFoundException. Test response structure includes all Ebook fields and variables array. Use @nestjs/testing to create TestingModule."
+          },
+          {
+            "id": 4,
+            "title": "Add comprehensive unit tests for schema validation",
+            "description": "Implement comprehensive unit tests for buildZodSchema() covering all validation rules: required fields, min/max length constraints, regex pattern validation, and optional field handling",
+            "dependencies": [
+              2
+            ],
+            "details": "Create src/common/utils/zod-schema-builder.spec.ts test file. Test required field validation: reject empty string, accept non-empty string. Test minLength validation: reject strings below min, accept strings at/above min. Test maxLength validation: reject strings above max, accept strings at/below max. Test pattern validation: reject non-matching format, accept matching format. Test optional fields: pass undefined successfully, accept valid value when provided. Test mixed configurations with multiple validators on single field. Test edge cases: null values, very long strings, special characters in patterns. Verify error messages are descriptive and include variable labels. Use describe/it structure with at least 15 test cases total.",
+            "status": "pending",
+            "testStrategy": "Jest unit tests with direct function calls (no mocking needed). Create helper function to generate test variables. Use expect().toThrow() for parse validation failures and expect().toBeDefined() for successful schema generation. Test both parse() and safeParse() methods on generated schema. Aim for >95% code coverage of zod-schema-builder.ts."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Frontend Checkout Wizard - Story Customization & Payment Flow",
+        "description": "Build React checkout wizard with 3 steps: dynamic form with live preview (Step 1), order review (Step 2), Stripe embedded payment (Step 3), using React Hook Form, Zod, shadcn/ui, and Stripe Elements",
+        "details": "Install in apps/web: react-hook-form@7.x, zod@3.x, @stripe/react-stripe-js, @stripe/stripe-js, tailwindcss@4.x (configure), @radix-ui/react-* (for shadcn components). Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE_URL to env. Create app/checkout/page.tsx with wizard state machine (useState: step 1-3, storyVariables, buyerEmail, clientSecret, orderToken). Step 1: fetch ebook from API, build Zod schema dynamically using buildZodSchema (copy from backend to frontend lib), useForm with zodResolver. Render form fields via ebook.variables.map((v) => v.type === 'text' ? <Input /> : ...) with shadcn Input/Textarea/FormLabel/FormMessage. Add live preview panel (desktop: right sidebar w-1/3, mobile: collapsible Accordion below form) showing story excerpt with {{key}} placeholders replaced by form.watch() values in real-time (use simple string interpolation for demo - e.g., 'Once upon a time, {{protagonistName}} lived in {{city}}...'). On valid submit → setStep(2). Step 2: <OrderReview /> showing ebook cover (Next/Image), title, story variables list (key: value pairs), price, email input (validated with z.string().email()). 'Edit' button → setStep(1). 'Proceed to Payment' → POST /checkout/session, store clientSecret + orderToken, setStep(3). Step 3: <StripePaymentStep /> wrapping <Elements stripe={loadStripe(pubKey)} options={{ clientSecret }}><PaymentElement /><Button loading={isSubmitting}>Pay</Button></Elements>. On submit: stripe.confirmPayment({ redirect: 'if_required', return_url: `${window.location.origin}/order/${orderToken}` }); on success navigate to /order/[orderToken]; on error show Alert destructive variant with error.message. Add loading spinners, disable buttons during async ops. Mobile-first responsive (test 375px and 1280px viewports). Use shadcn Button, Input, Textarea, FormLabel, FormMessage, Alert, Card components. Create shared components in apps/web/components/ui via shadcn CLI (npx shadcn@latest add button input textarea form alert card).",
+        "testStrategy": "Unit test (React Testing Library): render Step 1 with mock ebook, verify form fields render matching variables array, type into required field and clear, verify error message appears. Submit with valid data, verify onSubmit called. Test live preview updates when field changes (getByText preview contains typed value). Test Step 2: verify email validation shows error on invalid email. Test Step 3: mock Stripe confirmPayment resolving, verify navigate called with /order/:token. Manual E2E: fill form, proceed through all 3 steps with Stripe test card 4242..., verify redirect to confirmation page. Test responsive layouts at 375px (mobile vertical stack) and 1280px (desktop 2-col). Test validation: empty required field blocks progression, invalid email shows error, malformed card shows Stripe inline error.",
+        "priority": "high",
+        "dependencies": [
+          3,
+          8
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install and configure React Hook Form, Zod, Stripe, and shadcn/ui dependencies",
+            "description": "Install react-hook-form@7.x, zod@3.x, @stripe/react-stripe-js, @stripe/stripe-js, tailwindcss@4.x, and @radix-ui/react-* packages. Configure Tailwind CSS and add required environment variables (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE_URL). Set up shadcn/ui components via CLI.",
+            "dependencies": [],
+            "details": "Run npm install for all dependencies in apps/web. Configure tailwind.config.ts with theme and plugins. Add environment variables to .env.local. Use npx shadcn@latest add to install button, input, textarea, form, alert, and card components. Verify all packages are correctly installed and imports work.",
+            "status": "pending",
+            "testStrategy": "Verify all packages appear in package.json with correct versions. Test importing components in a test file to ensure no module errors. Check environment variables are accessible via process.env."
+          },
+          {
+            "id": 2,
+            "title": "Create checkout wizard state machine and page structure",
+            "description": "Create app/checkout/page.tsx with wizard state management using useState hooks for step (1-3), storyVariables, buyerEmail, clientSecret, and orderToken. Set up component structure with conditional rendering for each step.",
+            "dependencies": [
+              1
+            ],
+            "details": "Implement state machine with currentStep (number 1-3) as the main state. Create state setters for step transitions, storyVariables object updates, buyerEmail string, clientSecret string, and orderToken string. Add a helper function to navigate between steps. Structure the page to conditionally render <Step1 />, <Step2 />, or <Step3 /> based on currentStep value. Include loading state for async operations.",
+            "status": "pending",
+            "testStrategy": "Unit test: Render CheckoutPage, verify step 1 renders initially. Simulate step transition, verify correct step component renders. Test state updates when step changes. Mock async operations and verify loading states display correctly."
+          },
+          {
+            "id": 3,
+            "title": "Implement Step 1: Dynamic form with live preview panel",
+            "description": "Build Step 1 component with dynamic form fields generated from ebook variables, Zod schema validation, React Hook Form integration, and real-time live preview panel showing personalized story excerpt with variable substitution.",
+            "dependencies": [
+              2
+            ],
+            "details": "Fetch ebook from API using ebookId. Copy buildZodSchema utility from backend to frontend lib. Use useForm with zodResolver for validation. Render form fields dynamically via ebook.variables.map() - use shadcn Input for text, Textarea for long text, Select for enums. Add FormLabel and FormMessage for each field. Implement live preview using form.watch() to capture real-time field values. Use simple string interpolation to replace {{key}} placeholders in story excerpt. On desktop: preview in right sidebar (w-1/3), on mobile: collapsible Accordion below form. Submit valid form → onNext() → setStep(2).",
+            "status": "pending",
+            "testStrategy": "Unit test (React Testing Library): Render Step1 with mock ebook, verify form fields render matching variables array. Type into text field, verify live preview updates in real-time. Submit with invalid data, verify error messages display. Submit with valid data, verify onNext callback fires and step advances. Test form.watch() updates preview on each keystroke."
+          },
+          {
+            "id": 4,
+            "title": "Implement Step 2: Order review and email input",
+            "description": "Build Step 2 component displaying order summary (ebook cover via Next/Image, title, story variables as key-value pairs, total price), email input with Zod validation, and navigation buttons (Edit → back to Step 1, Proceed to Payment → POST /checkout/session).",
+            "dependencies": [
+              3
+            ],
+            "details": "Create OrderReview component receiving ebook, storyVariables, and total price as props. Use Next/Image for cover with proper dimensions. Display story variables in a formatted list (key: value). Add email input using shadcn Input with z.string().email() validation via React Hook Form. Include 'Edit' button calling onEdit() → setStep(1). Add 'Proceed to Payment' button calling handleProceedToPayment() which POSTs to /checkout/session with { ebookId, storyVariables, buyerEmail }. On success: store clientSecret and orderToken in state, setStep(3). Add error handling with Alert component.",
+            "status": "pending",
+            "testStrategy": "Unit test: Render Step2 with mock ebook and variables, verify cover image renders. Verify email input with invalid email shows error. Submit valid email, verify API call to /checkout/session. Mock API response with clientSecret, verify state updated. Test Edit button navigates back to Step1. Test error response shows Alert with error message."
+          },
+          {
+            "id": 5,
+            "title": "Implement Step 3: Stripe Elements payment and success/error handling",
+            "description": "Build Step 3 component wrapping Stripe Elements with clientSecret, rendering PaymentElement, handling payment submission with stripe.confirmPayment(), navigating to success page on completion, and displaying error messages.",
+            "dependencies": [
+              4
+            ],
+            "details": "Create StripePaymentStep component. Load Stripe with loadStripe(NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY). Wrap PaymentElement in <Elements stripe={loadStripe(pubKey)} options={{ clientSecret }}>. Add submit button using shadcn Button with loading state and disabled during submission. On submit: call stripe.confirmPayment({ redirect: 'if_required', return_url: `${window.location.origin}/order/${orderToken}` }). On success: navigate to /order/[orderToken]. On error: display shadcn Alert (destructive variant) with error.message. Add loading spinners via shadcn Skeleton or Spinner component. Disable all interactive elements during payment processing.",
+            "status": "pending",
+            "testStrategy": "Unit test: Mock Stripe loadStripe and confirmPayment. Render Step3 with mock clientSecret, verify Elements wrapper renders. Simulate successful payment, verify navigation to /order/[orderToken]. Simulate payment error, verify Alert displays error message. Test button disabled state during payment processing. E2E test: Use Stripe test cards to verify real payment flow (if applicable in testing environment)."
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Frontend Order Tracking & Download Page",
+        "description": "Build /order/[orderToken] confirmation page with polling for order status updates, download button, and expiry/limit display",
+        "details": "Create app/order/[orderToken]/page.tsx. Fetch order from GET /orders/:orderToken on mount. Use setInterval(5000) polling while status is PENDING_PAYMENT or PDF_PROCESSING; stop polling when status reaches PDF_READY or PDF_FAILED (terminal states). Display order summary: ebook cover/title, amount, masked buyer email, status badge (shadcn Badge component: PENDING_PAYMENT → blue 'Payment received - preparing PDF', PDF_PROCESSING → yellow 'Personalizing your eBook...', PDF_READY → green 'Your eBook is ready!', PDF_FAILED → red 'Something went wrong - contact support'). When status === PDF_READY: show prominent 'Download My eBook' Button linking to /download/:orderToken (opens in new tab or triggers download), display remaining downloads ('{downloadCount}/{maxDownloads} downloads used') and expiry date (format: 'Link expires on {date}'). Handle expired/unknown token: 404 from API → show 'This link has expired. Contact support.' message. Add loading skeleton during initial fetch. Use Next.js App Router dynamic route [orderToken]. Add meta tags for SEO (noindex). Responsive mobile-first. Use shadcn Card, Badge, Button, Alert components. Clear interval on unmount (useEffect cleanup). Create app/download/[orderToken]/route.ts API route that proxies GET /download/:orderToken from backend (server-side redirect to avoid CORS issues) OR client-side redirect directly to backend endpoint (simpler - verify backend CORS allows).",
+        "testStrategy": "Unit test: mock fetch returning PENDING_PAYMENT → verify polling starts, mock fetch updating to PDF_READY after 1 poll → verify polling stops, download button appears, badge shows green. Mock fetch returning PDF_FAILED → verify red badge, no download button. Mock 404 → verify expired message shown. Test cleanup: unmount component mid-polling, verify setInterval cleared (no memory leak). Manual E2E: trigger payment via checkout, open /order/:token in browser, watch status badge change from blue → yellow → green over ~60s, click download button, verify PDF downloads. Test download limit: download 10 times (manual or script), verify 11th shows 403 error. Test expired link: set expiresAt to past in DB, visit /order/:token, verify 'expired' message.",
+        "priority": "high",
+        "dependencies": [
+          7,
+          9
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create order page component with polling logic",
+            "description": "Build app/order/[orderToken]/page.tsx with initial order fetch, setInterval polling for PENDING_PAYMENT/PDF_PROCESSING states, and proper cleanup on unmount",
+            "dependencies": [],
+            "details": "Implement useEffect hook that fetches order from GET /orders/:orderToken on mount. Set up setInterval(5000) polling that continues while status is PENDING_PAYMENT or PDF_PROCESSING. Stop polling when status reaches terminal states (PDF_READY or PDF_FAILED). Add loading state during initial fetch. Clear interval in cleanup function on component unmount. Handle 404 errors by showing 'This link has expired' message. Use Next.js dynamic route parameter [orderToken] from useParams hook.",
+            "status": "pending",
+            "testStrategy": "Mock API responses: test polling starts on PENDING_PAYMENT, verify setInterval called with 5000ms interval. Mock status transition to PDF_READY after first poll, verify polling stops. Test PDF_FAILED state stops polling. Mock 404 response, verify expired message displays. Test interval cleanup on unmount using jest.clearAllTimers()."
+          },
+          {
+            "id": 2,
+            "title": "Implement status badge and order summary display",
+            "description": "Create conditional rendering for status badges using shadcn Badge component and display order details (cover, title, amount, masked email)",
+            "dependencies": [
+              1
+            ],
+            "details": "Add conditional Badge rendering: PENDING_PAYMENT → blue badge 'Payment received - preparing PDF', PDF_PROCESSING → yellow 'Personalizing your eBook...', PDF_READY → green 'Your eBook is ready!', PDF_FAILED → red 'Something went wrong - contact support'. Display order summary including ebook cover image, title, total amount with currency, and masked buyer email. Use shadcn Card component to wrap order details. Add loading skeleton component during initial data fetch. Ensure responsive layout for mobile-first design.",
+            "status": "pending",
+            "testStrategy": "Unit test with React Testing Library: render component with each status value (PENDING_PAYMENT, PDF_PROCESSING, PDF_READY, PDF_FAILED), verify correct badge text and color displays. Test masked email format shows first character + asterisks + domain. Verify order details (title, amount, cover) render correctly. Test loading skeleton appears before data loads."
+          },
+          {
+            "id": 3,
+            "title": "Implement download button and permission enforcement",
+            "description": "Create download button that appears only when PDF_READY, displays remaining downloads count and expiry date, and triggers controlled download with proper enforcement",
+            "dependencies": [
+              2
+            ],
+            "details": "Show download button only when order.status === PDF_READY. Display download usage: '{downloadCount}/{maxDownloads} downloads used'. Display expiry information: 'Link expires on {date}' formatted from pdfSignedUrlExpiresAt. Button links to /download/:orderToken with target='_blank' or triggers direct download. Implement server-side API route app/download/[orderToken]/route.ts that proxies GET /download/:orderToken from backend to avoid CORS issues and enforce download limits server-side. Handle edge cases: downloadCount >= maxDownloads (disable button), link expired (show error message).",
+            "status": "pending",
+            "testStrategy": "Test download button hidden when status !== PDF_READY. Verify button visible and enabled when status is PDF_READY and downloadCount < maxDownloads. Test button disabled when downloadCount >= maxDownloads. Verify download count displays correctly (e.g., '2/5 downloads used'). Mock download endpoint and verify navigation to /download/:orderToken on click. Test expiry date formatting."
+          },
+          {
+            "id": 4,
+            "title": "Add error states, loading skeleton, and responsive design with SEO",
+            "description": "Implement error state messages, loading skeleton component, responsive mobile-first layout using shadcn components, and add meta tags for SEO",
+            "dependencies": [
+              3
+            ],
+            "details": "Create loading skeleton that displays while fetching order data using shadcn Skeleton component. Implement error states: expired token → 'This link has expired. Contact support.' message using shadcn Alert, PDF generation failed → 'Something went wrong - contact support.' message with retry option. Add meta tags for SEO: noindex to prevent search engine indexing using Next.js metadata export. Build responsive design using Tailwind CSS with mobile-first approach (stack vertically on small screens, grid layout on larger screens). Use shadcn Alert for error messages, Card for order summary container, Badge for status indicators. Test on mobile viewport and desktop. Ensure all interactive elements (buttons, links) are touch-friendly.",
+            "status": "pending",
+            "testStrategy": "Unit test: verify loading skeleton renders while data fetches, then disappears when data loads. Test 404 error shows expired message. Test PDF_FAILED status shows error alert with correct text. Integration test: verify page renders correctly on mobile (375px) and desktop (1024px) viewports. Test meta tags are set with noindex. Verify all buttons have adequate touch target size (min 44px). Check link navigation behavior on download button."
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Security Hardening, Rate Limiting & Error Handling",
+        "description": "Implement rate limiting on checkout endpoint, HTTPS enforcement, CORS configuration, global exception filters, and security best practices audit",
+        "details": "Install @nestjs/throttler@5.x. Configure ThrottlerModule.forRoot in AppModule: ttl: 60000 (1 min), limit: 10 (10 req/min). Apply @Throttle() decorator to CheckoutController.createSession (override to 10 req/min/IP). Add @UseGuards(ThrottlerGuard). In main.ts: app.enableCors({ origin: process.env.FRONTEND_URL, credentials: true }); app.use(helmet()) (install helmet@7.x for security headers). Enforce HTTPS in production (add middleware or reverse proxy config note). Create src/common/filters/http-exception.filter.ts: catch-all @Catch() filter logging exceptions to console (future: Sentry) and returning sanitized error responses (never leak stack traces or internal details to client - return generic 'Internal server error' for 500s). Apply globally in main.ts: app.useGlobalFilters(new HttpExceptionFilter()). Validate all DTOs with ValidationPipe: app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })). Audit OWASP Top 10: (1) Injection - all user inputs validated via DTOs + Zod; PDF variables sanitized via pdf-lib setText (safe); (2) Broken Auth - no auth system (guest checkout); (3) Sensitive Data Exposure - no card data touches backend (Stripe Elements only), orderToken is random 128-bit; (4) XML External Entities - N/A; (5) Broken Access Control - download endpoint enforces count/expiry; (6) Security Misconfiguration - helmet headers, CORS restricted, secrets in env; (7) XSS - frontend uses textContent not innerHTML for previews; (8) Insecure Deserialization - N/A; (9) Using Components with Known Vulnerabilities - run npm audit; (10) Insufficient Logging - add structured logging with NestJS Logger. Add Stripe idempotency keys to checkout session creation (idempotencyKey: orderToken). Verify webhook signature on every event (already implemented). Add HTML escaping for email templates (Handlebars auto-escapes by default, verify). Review storage signed URLs: verify expiry enforced, S3 bucket is private (no public read). Add input sanitization for storyVariables values (max length 500 chars per field to prevent abuse).",
+        "testStrategy": "Unit test ThrottlerGuard on /checkout/session: make 10 POST requests in 1 min, verify all succeed, 11th returns 429 Too Many Requests. Test CORS: request from disallowed origin, verify 403. Test ValidationPipe: POST /checkout/session with extra unknown field, verify 400 'property should not exist'. Test HttpExceptionFilter: throw Error in controller, verify response is { statusCode: 500, message: 'Internal server error' } without stack trace. Run npm audit, resolve high/critical vulnerabilities. Test XSS prevention: submit storyVariables with <script>alert('xss')</script>, verify live preview renders as text (escaped), verify PDF contains literal text not executed script. Test SQL injection: submit ebookId with SQL payload, verify parameterized query prevents injection. Penetration test: attempt orderToken bruteforce (128-bit = infeasible), tampered Stripe signature (already tested), expired signed URL (S3 returns 403).",
+        "priority": "medium",
+        "dependencies": [
+          3,
+          4,
+          7,
+          9
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install and configure @nestjs/throttler and helmet libraries",
+            "description": "Install @nestjs/throttler@5.x and helmet@7.x npm packages, then configure ThrottlerModule in AppModule with 60-second TTL and 10 requests per minute limit as the default rate limiting policy.",
+            "dependencies": [],
+            "details": "Run 'npm install @nestjs/throttler@5.x helmet@7.x'. Import ThrottlerModule in AppModule using ThrottlerModule.forRoot({ ttl: 60000, limit: 10 }). This establishes the baseline rate limiting configuration that will be applied globally and overridden per-endpoint as needed. Verify module loads without errors in app startup.",
+            "status": "pending",
+            "testStrategy": "Verify npm packages installed at correct versions. Test AppModule loads without errors. Check ThrottlerModule is registered in imports array."
+          },
+          {
+            "id": 2,
+            "title": "Apply @Throttle() decorator and @UseGuards(ThrottlerGuard) to CheckoutController",
+            "description": "Add ThrottlerGuard to the CheckoutController and apply @Throttle(10, 60000) decorator to the createSession endpoint to enforce 10 requests per minute per IP address on the checkout route.",
+            "dependencies": [
+              1
+            ],
+            "details": "In CheckoutController, add @UseGuards(ThrottlerGuard) class decorator and @Throttle(10, 60000) method decorator on createSession() to override the global limit to 10 req/min. This ensures the sensitive checkout endpoint has explicit rate limiting protection. Guard must be imported from @nestjs/throttler and applied correctly to leverage per-IP tracking.",
+            "status": "pending",
+            "testStrategy": "Unit test: make 10 successful POST requests to /checkout/session within 1 minute, verify all return 200. Send 11th request and verify 429 Too Many Requests response. Test IP-based isolation by simulating requests from different IPs."
+          },
+          {
+            "id": 3,
+            "title": "Create global HttpExceptionFilter with error sanitization and logging",
+            "description": "Implement src/common/filters/http-exception.filter.ts that catches all exceptions, logs them, and returns sanitized error responses without exposing stack traces or internal details to clients.",
+            "dependencies": [],
+            "details": "Create @Catch() filter extending ExceptionFilter. Implement catch() method to: (1) log exception to console using NestJS Logger (future: integrate Sentry); (2) check if exception is HttpException or generic Error; (3) for 5xx errors, return generic 'Internal server error' without stack trace; (4) for 4xx errors, return exception message with statusCode; (5) never expose internal implementation details or database errors. Validate no sensitive data leaks in response bodies.",
+            "status": "pending",
+            "testStrategy": "Unit test: throw HttpException(400, 'Bad Request'), verify filter returns 400 with message. Throw generic Error, verify filter returns 500 with generic 'Internal server error'. Verify stack trace never appears in response. Mock NestJS Logger and verify log called."
+          },
+          {
+            "id": 4,
+            "title": "Configure CORS, helmet security headers, and HTTPS enforcement in main.ts",
+            "description": "Configure global CORS with restricted origin (FRONTEND_URL env var), apply helmet() middleware for security headers, and add HTTPS enforcement middleware for production environments.",
+            "dependencies": [
+              1
+            ],
+            "details": "In main.ts: call app.enableCors({ origin: process.env.FRONTEND_URL, credentials: true }) to allow requests only from frontend domain; call app.use(helmet()) to set security headers (X-Frame-Options, X-Content-Type-Options, Strict-Transport-Security, etc.); add middleware to redirect HTTP to HTTPS in production or include note on reverse proxy HTTPS enforcement. Verify environment variable is properly validated and CORS rejects requests from disallowed origins.",
+            "status": "pending",
+            "testStrategy": "Test CORS: send request from allowed origin, verify 200. Send request from disallowed origin, verify 403/CORS error. Test helmet headers present in all responses (X-Frame-Options, Content-Security-Policy, etc.). Test HTTPS redirect in production mode."
+          },
+          {
+            "id": 5,
+            "title": "Implement global ValidationPipe and input sanitization for DTOs",
+            "description": "Configure ValidationPipe globally to validate all DTOs with whitelist/forbid-nonwhitelisted flags, and add storyVariables field sanitization (max 500 chars per field) to prevent abuse.",
+            "dependencies": [],
+            "details": "In main.ts: app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })). This rejects any unknown fields and transforms/validates all inputs against DTO schemas using class-validator decorators. For storyVariables in checkout DTOs, add @MaxLength(500) decorator per variable field to enforce maximum length and prevent payload abuse. Ensure all user input validation flows through DTOs.",
+            "status": "pending",
+            "testStrategy": "Unit test: POST /checkout/session with extra unknown field 'foo', verify 400 'property should not exist'. POST with valid fields, verify 200. Test storyVariables field exceeds 500 chars, verify 400. Test all DTOs have proper validation decorators applied."
+          },
+          {
+            "id": 6,
+            "title": "Conduct OWASP Top 10 audit and implement security fixes",
+            "description": "Audit all 10 OWASP categories (Injection, Broken Auth, Sensitive Data Exposure, XSS, etc.), verify existing mitigations, run npm audit, add Stripe idempotency keys, verify webhook signatures, and document security measures.",
+            "dependencies": [
+              3,
+              4,
+              5
+            ],
+            "details": "(1) Injection - verify all DTOs validate user inputs + Zod schema validation; PDF setText() is safe (pdf-lib handles escaping). (2) Broken Auth - confirm no auth system (guest checkout OK). (3) Sensitive Data Exposure - verify no card data touches backend (Stripe Elements only), orderToken is random 128-bit, stack traces not leaked. (4) XSS - confirm frontend uses textContent not innerHTML. (5) Broken Access Control - verify download endpoint enforces count/expiry. (6) Misconfiguration - helmet headers, CORS restricted, secrets in .env. (7) Deserialization - N/A. (8) Known Vulnerabilities - run 'npm audit' and document findings. (9) Idempotency - add idempotencyKey: orderToken to Stripe checkout session creation. (10) Logging - use NestJS Logger for structured logging. Verify Handlebars auto-escapes HTML, S3 bucket is private, signed URLs have expiry.",
+            "status": "pending",
+            "testStrategy": "Run 'npm audit' and verify no high/critical vulnerabilities (document low/medium). Unit test Stripe idempotency keys are included in session creation. Unit test webhook signature verification rejects invalid signatures. Review and document all security controls for each OWASP category. Manual code review of error messages, logging, and data handling."
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "End-to-End Testing, Deployment & Monitoring Setup",
+        "description": "Create Playwright E2E test suite covering full purchase flow, set up production environment configuration, Sentry error monitoring, and deployment readiness checklist",
+        "details": "Install @playwright/test@1.x in apps/web and apps/api (or monorepo root). Create tests/e2e/checkout.spec.ts: test('happy path: customize → pay → download', async ({ page }) => { navigate to /checkout, fill form with valid data, verify live preview updates, click Continue, enter email, Proceed to Payment, fill Stripe test card 4242 4242 4242 4242, submit, wait for redirect to /order/:token, poll until status green, click download, verify PDF file downloaded (check downloads folder or response headers) }). Test('validation: empty required field blocks', () => { leave required field empty, click Continue, verify error message }). Test('declined card retry', () => { use card 4000 0000 0000 0002, verify inline error, retry with valid card, verify success }). Test('expired download link', () => { create order with expiresAt in past via direct DB insert or test helper, visit /order/:token, verify 'expired' message }). Install @sentry/node@7.x in backend, @sentry/nextjs@7.x in frontend. Initialize Sentry in main.ts (Sentry.init({ dsn, environment, beforeSend: filter PII })) and next.config.js. Add SENTRY_DSN env var. Create .env.production template with all required vars: DATABASE_URL, REDIS_URL, STRIPE_SECRET_KEY live mode, AWS_S3_BUCKET prod, RESEND_API_KEY, APP_BASE_URL prod domain, SENTRY_DSN. Document deployment steps: (1) provision PostgreSQL + Redis (managed services or Docker); (2) provision S3/R2 bucket, configure CORS + lifecycle policies; (3) run migrations in prod; (4) seed prod ebook(s); (5) configure Stripe live webhook endpoint; (6) deploy backend (NestJS) to VPS/Heroku/Railway/Render; (7) deploy frontend (Next.js) to Vercel; (8) smoke test live: real card purchase end-to-end. Set up uptime monitoring (UptimeRobot or Sentry Cron for /health endpoint). Add health check endpoint GET /health returning { status: 'ok', timestamp, version }. Configure Bull dashboard (optional, bull-board) for monitoring PDF queue. Document rollback plan and incident response (Stripe Dashboard for refunds, S3 bucket recovery, DB backups).",
+        "testStrategy": "Run Playwright tests: npm run test:e2e in CI and locally. Verify happy path passes end-to-end (full checkout → download). Verify validation tests pass (empty field blocked, declined card shows error). Run tests in headless and headed modes. Verify Sentry captures test exceptions (trigger error in dev, check Sentry dashboard). Smoke test production deploy: (1) visit prod URL; (2) complete real purchase with test Stripe live mode card (if available) or in test mode; (3) verify receipt email received; (4) verify download-ready email received within 60s; (5) download PDF, open in PDF reader, verify personalization injected correctly; (6) verify Sentry logs appear in dashboard; (7) check /health endpoint returns 200. Performance test: trigger 10 concurrent checkouts, verify all complete within 2 min. Load test PDF queue: enqueue 100 jobs, verify all process without failures (monitor Bull retries, check for PDF_FAILED orders).",
+        "priority": "medium",
+        "dependencies": [
+          10,
+          11
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Install Playwright and set up E2E test structure",
+            "description": "Install @playwright/test in the monorepo root and create the test configuration with base URL, timeout, and browser settings for consistent E2E test execution",
+            "dependencies": [],
+            "details": "Install @playwright/test@1.x as devDependency in monorepo root (or apps/web). Create playwright.config.ts with baseURL pointing to http://localhost:3000, webServer configuration to start the app, and headless mode settings. Create tests/e2e directory structure. Set up common test fixtures and helper functions for authentication if needed. Configure retry logic for flaky tests.",
+            "status": "pending",
+            "testStrategy": "Verify playwright.config.ts loads without errors. Run `npx playwright codegen` to validate test runner works. Check that browser types (chromium, firefox, webkit) are available."
+          },
+          {
+            "id": 2,
+            "title": "Create happy path E2E test for full checkout flow",
+            "description": "Write tests/e2e/checkout.spec.ts with the happy path test covering form customization, payment submission, order confirmation, and PDF download",
+            "dependencies": [
+              1
+            ],
+            "details": "Create test('happy path: customize → pay → download', async ({ page }) => {...}) that: navigates to /checkout, fills the ebook customization form with valid story variables, verifies live preview updates, clicks Continue, enters buyer email, proceeds to Payment step, fills Stripe test card 4242 4242 4242 4242, submits payment, waits for redirect to /order/:token, polls order status until green/PDF_READY, clicks download button, verifies PDF file is downloaded (check downloads folder or response headers for Content-Disposition).",
+            "status": "pending",
+            "testStrategy": "Run test in headed mode to verify UI interactions. Check network tab for /checkout/session and /orders/:token API calls. Verify downloaded PDF file exists and is not empty. Test with test mode Stripe webhook to ensure order status updates propagate correctly."
+          },
+          {
+            "id": 3,
+            "title": "Add validation and error handling E2E tests",
+            "description": "Create tests for form validation errors, declined card handling, and expired download link scenarios",
+            "dependencies": [
+              1
+            ],
+            "details": "Add test('validation: empty required field blocks', async ({ page }) => {...}) to verify leaving a required field empty shows error message on Continue click. Add test('declined card retry', async ({ page }) => {...}) using Stripe test card 4000 0000 0000 0002 to verify inline payment error, then retry with valid 4242 card and verify success. Add test('expired download link', async ({ page }) => {...}) by creating an order with expiresAt in the past (via direct DB insert or test helper), visiting /order/:token, and verifying 'expired' or 'link expired' message displays. Include edge cases like network timeouts and missing order tokens.",
+            "status": "pending",
+            "testStrategy": "Unit test form validation locally before E2E. Use Stripe test card documentation for declined/expired scenarios. Mock database helper functions for expired order creation. Run tests multiple times to check for flakiness in error message assertions."
+          },
+          {
+            "id": 4,
+            "title": "Install and configure Sentry SDKs in backend and frontend",
+            "description": "Install @sentry/node in NestJS backend and @sentry/nextjs in Next.js frontend, configure with proper initialization, DSN, and PII filtering",
+            "dependencies": [],
+            "details": "Install @sentry/node@7.x in apps/api and @sentry/nextjs@7.x in apps/web. In apps/api/src/main.ts, initialize Sentry with Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.NODE_ENV, beforeSend: filter out PII (email, names, payment info) }). In apps/web/next.config.js, configure Sentry integration with withSentryConfig(). Add SENTRY_DSN environment variable. Set up error boundaries in frontend. Configure sourcemaps upload (optional). Test that errors are captured without sensitive data leakage.",
+            "status": "pending",
+            "testStrategy": "Trigger a test error in backend and frontend, verify Sentry dashboard receives events. Confirm PII fields (email, card numbers) are filtered/redacted. Check sourcemaps are available for stack traces. Verify environment tags (production, staging, local) are applied correctly."
+          },
+          {
+            "id": 5,
+            "title": "Create .env.production template with all required variables",
+            "description": "Document and create a .env.production template file containing all production environment variables needed for database, storage, Stripe, Sentry, and deployment",
+            "dependencies": [],
+            "details": "Create .env.production.template file (or .env.example) with placeholders for: DATABASE_URL (PostgreSQL production), REDIS_URL (Redis production), STRIPE_SECRET_KEY (live mode key, not test), AWS_S3_BUCKET or R2_BUCKET (production bucket name), RESEND_API_KEY, APP_BASE_URL (production domain), SENTRY_DSN, NODE_ENV=production, JWT_SECRET. Include comments for each variable explaining its purpose and where to obtain it (e.g., Stripe Dashboard, AWS console, etc.). Do NOT commit actual secrets.",
+            "status": "pending",
+            "testStrategy": "Verify all required environment variables are listed. Cross-check against backend config service and frontend environment variable usage. Ensure no hardcoded secrets are accidentally included in template. Document that this file serves as a reference for DevOps/deployment team."
+          },
+          {
+            "id": 6,
+            "title": "Document comprehensive deployment steps and infrastructure setup",
+            "description": "Create deployment documentation covering database provisioning, S3/R2 setup, migrations, webhook configuration, and deployment to Vercel and backend platform",
+            "dependencies": [
+              5
+            ],
+            "details": "Document step-by-step deployment process: (1) Provision PostgreSQL (managed RDS, Neon, or Render) and Redis (ElastiCache or Render); (2) Create S3/R2 bucket, configure CORS headers and lifecycle policies (auto-delete old PDFs after 30 days); (3) Run database migrations in production (npx prisma migrate deploy or TypeORM migrations); (4) Seed production ebook(s) with templates; (5) Configure Stripe live mode webhook endpoint pointing to {APP_BASE_URL}/webhooks/stripe; (6) Deploy NestJS backend to VPS/Railway/Render using CI/CD (GitHub Actions) or manual CLI (vercel/railway deploy); (7) Deploy Next.js frontend to Vercel with environment variables configured; (8) Perform smoke test: real payment end-to-end with live Stripe keys. Include rollback procedures: revert git tag, restore database from backup, cancel in-progress PDF jobs.",
+            "status": "pending",
+            "testStrategy": "Create staging environment and execute full deployment workflow. Verify all services are accessible (POST /health returns 200). Test webhook delivery with Stripe test events forwarded to production endpoint. Smoke test full checkout with real card in production. Document any gaps or undocumented steps discovered."
+          },
+          {
+            "id": 7,
+            "title": "Set up health check endpoint and monitoring infrastructure",
+            "description": "Implement GET /health endpoint in backend, configure uptime monitoring tools, and set up Bull dashboard for queue inspection",
+            "dependencies": [],
+            "details": "Add GET /health endpoint to NestJS backend returning { status: 'ok', timestamp: ISO timestamp, version: package.json version, checks: { database: 'ok', redis: 'ok' } }. Set up uptime monitoring (UptimeRobot or Sentry Cron) to poll /health every 5 minutes, alert if endpoint returns non-200 or times out. Optionally configure Bull Dashboard (bull-board) for monitoring PDF processing queue: job count, processing time, failed jobs. Add basic logging for queue events (job started, completed, failed). Document incident response procedures: Stripe Dashboard for manual refunds, S3 bucket recovery for missing PDFs, database backup restoration, Bull queue retry/purge operations.",
+            "status": "pending",
+            "testStrategy": "Test /health endpoint returns expected JSON structure with all checks passing. Simulate database connection failure, verify health endpoint reflects degraded status. Configure UptimeRobot with test alert webhook. Trigger test failures in Bull queue, verify Bull Dashboard displays them. Document runbook for on-call engineers."
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "created": "2026-06-12T05:14:34.520Z",
+      "updated": "2026-06-12T05:14:34.520Z",
+      "description": "Tasks for master context"
+    }
+  }
+}

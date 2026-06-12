@@ -1,50 +1,148 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: TEMPLATE → 1.0.0
+- Modified principles: N/A (initial ratification)
+- Added sections:
+  - Core Principles: I. Code Quality, II. Testing Standards, III. User Experience Consistency, IV. Performance Requirements
+  - Additional Constraints (technology stack & tooling)
+  - Development Workflow & Quality Gates
+  - Governance
+- Removed sections: none (placeholders replaced)
+- Templates requiring updates:
+  - .specify/templates/plan-template.md ✅ (Constitution Check section is generic and already references this file)
+  - .specify/templates/spec-template.md ✅ (no constitution-specific references requiring change)
+  - .specify/templates/tasks-template.md ✅ (existing task categories already cover testing/perf/UX work)
+  - .specify/templates/commands/*.md — none present, skipped
+- Follow-up TODOs: none
+-->
+
+# Ebook Checkout Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Code Quality
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All code MUST pass linting (`turbo run lint`) and type-checking
+(`turbo run check-types`) before it is considered complete; these checks
+MUST be run for every package affected by a change, not just the one being
+edited. Code MUST be formatted with the project's Prettier configuration
+(`npm run format`) prior to commit. New code MUST follow the existing
+patterns and conventions of the package it is added to (naming, module
+boundaries, shared `@repo/*` packages for cross-app logic) rather than
+introducing one-off styles. Dead code, unused exports, and commented-out
+blocks MUST NOT be merged. Every non-trivial function or module MUST have a
+clear, single responsibility; if a change requires a comment to explain
+*what* the code does, the code MUST be restructured or renamed instead —
+comments are reserved for *why* a non-obvious decision was made.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Rationale**: A monorepo with shared UI and config packages compounds the
+cost of inconsistent style and untyped code across every app that depends on
+it. Automated checks are the only scalable way to keep quality bars uniform
+across `apps/*` and `packages/*`.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Testing Standards (NON-NEGOTIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Every new feature or bug fix MUST include automated tests that fail before
+the change and pass after it. Unit tests are required for business logic
+(checkout flow, pricing, cart/order state, ebook entitlement and licensing
+rules); integration or contract tests are REQUIRED for any API boundary,
+shared package interface, or inter-app communication. Bug fixes MUST include
+a regression test that reproduces the original defect. Tests MUST run via
+`turbo run test` (or the package-local equivalent) in CI before a change is
+merged; a failing or skipped test blocks merge. Test code MUST be treated
+with the same quality bar as production code — no disabled assertions, no
+`it.skip` left in committed code without an open tracking issue referenced
+in the test description.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Rationale**: Checkout and entitlement logic directly affects revenue and
+customer access to purchased content. Untested changes in this path risk
+silent financial or access-control regressions that are costly to detect
+after release.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. User Experience Consistency
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+User-facing apps (`apps/web`, `apps/docs`, and any future storefront/admin
+apps) MUST share a single visual and interaction language via the
+`@repo/ui` package; new UI components MUST be added to `@repo/ui` rather
+than duplicated per app when they are used (or likely to be used) in more
+than one place. Checkout, account, and order-status flows MUST present
+consistent terminology, error messages, and status states across every
+surface where they appear (web app, emails, admin views). Every
+user-facing error MUST give the user a clear next action (retry, contact
+support, return to cart) — silent failures or raw technical error text MUST
+NOT be shown to end users. Accessibility basics (semantic HTML, keyboard
+navigation, sufficient color contrast) MUST be preserved for any new or
+modified UI component.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Rationale**: A checkout flow that behaves or looks differently across
+surfaces erodes user trust at the exact moment a purchase decision is being
+made, directly impacting conversion and support load.
+
+### IV. Performance Requirements
+
+Pages and API responses on the critical checkout path (cart, checkout,
+payment confirmation, order status) MUST avoid unnecessary client/server
+round-trips and MUST NOT introduce render-blocking synchronous work that
+measurably increases Largest Contentful Paint or Time to First Byte on
+those pages. Data fetching MUST avoid N+1 patterns; list and order
+endpoints MUST be paginated or bounded rather than returning unbounded
+result sets. Bundle size for shared packages (`@repo/ui` and others
+consumed by multiple apps) MUST NOT grow without justification — new
+dependencies added to a shared package MUST be evaluated for their size
+impact on every consuming app. Performance-sensitive changes (anything
+touching the checkout path or shared package dependencies) MUST note the
+expected performance impact in the PR description.
+
+**Rationale**: Checkout is the most latency- and reliability-sensitive part
+of the product; small regressions here have outsized effects on conversion,
+and because `@repo/ui` is shared, a regression introduced once propagates
+to every app in the monorepo.
+
+## Additional Constraints
+
+- The project is a Turborepo (npm workspaces) monorepo; all apps and
+  packages are TypeScript. New apps or packages MUST integrate with the
+  root `turbo.json` pipeline (`build`, `dev`, `lint`, `check-types`, and
+  `test` once introduced) so they participate in the shared task graph.
+- Shared configuration (`@repo/eslint-config`, `@repo/typescript-config`)
+  MUST be reused rather than re-implemented; deviations require explicit
+  justification recorded in the relevant package's README.
+- Task Master (`.taskmaster/`) is the system of record for planning and
+  task status; `tasks.json` and `config.json` MUST only be modified via
+  `task-master` commands, never edited by hand.
+
+## Development Workflow & Quality Gates
+
+- Every change MUST pass `turbo run lint`, `turbo run check-types`, and the
+  test suite for affected packages before being merged.
+- Pull requests touching the checkout, payment, or entitlement flows MUST
+  describe the testing performed and any performance considerations (per
+  Principle IV).
+- Code review MUST verify compliance with Principles I–IV; reviewers MUST
+  reject changes that introduce duplicated UI components, untested
+  business logic, or unbounded data fetches without flagging them.
+- Specs, plans, and tasks produced via Spec Kit (`/speckit.*` commands)
+  MUST reference this constitution's principles when making design
+  trade-offs, and any deviation MUST be explicitly justified in the plan's
+  Complexity Tracking section.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes other informal practices and ad-hoc
+conventions where they conflict. Amendments require: (1) a documented
+rationale for the change, (2) an update to this file via the
+`/speckit.constitution` command so the Sync Impact Report and version are
+kept current, and (3) propagation of any resulting changes to dependent
+templates (`plan-template.md`, `spec-template.md`, `tasks-template.md`) in
+the same change.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Versioning follows semantic versioning: MAJOR for backward-incompatible
+removals or redefinitions of principles, MINOR for new principles or
+materially expanded guidance, PATCH for clarifications and wording fixes.
+
+All PRs and reviews MUST verify compliance with this constitution.
+Complexity or deviation from these principles MUST be justified in the
+relevant plan's Complexity Tracking section. Use `.taskmaster/CLAUDE.md`
+for runtime Task Master workflow guidance.
+
+**Version**: 1.0.0 | **Ratified**: 2026-06-11 | **Last Amended**: 2026-06-11
