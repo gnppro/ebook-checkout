@@ -5,6 +5,11 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { initSentry } from './common/sentry';
+
+// Initialise error monitoring before anything else so early failures are
+// captured. No-ops when SENTRY_DSN is unset.
+initSentry();
 
 async function bootstrap() {
   // rawBody is required for Stripe webhook signature verification

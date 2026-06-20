@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { Sentry } from '../sentry';
 
 /**
  * Catch-all exception filter. Known HttpExceptions pass their response
@@ -30,6 +31,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
           `${request.method} ${request.url} -> ${status}`,
           exception.stack,
         );
+        Sentry.captureException(exception);
       } else {
         this.logger.warn(
           `${request.method} ${request.url} -> ${status}: ${exception.message}`,
@@ -43,6 +45,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       `${request.method} ${request.url} -> unhandled exception`,
       exception instanceof Error ? exception.stack : String(exception),
     );
+    Sentry.captureException(exception);
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: 'Internal server error',

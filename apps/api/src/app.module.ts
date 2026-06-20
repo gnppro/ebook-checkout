@@ -13,6 +13,7 @@ import { EmailModule } from './email/email.module';
 import { PdfModule } from './pdf/pdf.module';
 import { OrdersModule } from './orders/orders.module';
 import { EbooksModule } from './ebooks/ebooks.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { EbooksModule } from './ebooks/ebooks.module';
     PdfModule,
     OrdersModule,
     EbooksModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

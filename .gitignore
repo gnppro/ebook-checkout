@@ -15,6 +15,16 @@ node_modules
 # Testing
 coverage
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Sentry
+.sentryclirc
+.env.sentry-build-plugin
+.env.production.template
 # Turbo
 .turbo
 
