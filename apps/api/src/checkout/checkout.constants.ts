@@ -1,0 +1,5 @@
+export const STRIPE_CLIENT = 'STRIPE_CLIENT';
+export const REDIS_CLIENT = 'REDIS_CLIENT';
+
+export const CHECKOUT_SESSION_TTL_SECONDS = 3600;
+export const CHECKOUT_SESSION_KEY_PREFIX = 'checkout:';
